@@ -1,0 +1,130 @@
+name: Release (production)
+
+# Production releases are started by hand and published only after an independent reviewer approves the
+# `production` environment. See docs/RELEASING.md for the required repository settings and the audit trail.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (for example 0.2.1). Must match every manifest."
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify source commit and build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      archive_sha256: ${{ steps.build.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Bind the release to the current main commit
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z"; exit 1; }
+          SHA="$(git rev-parse HEAD)"
+          [ "$SHA" = "$GITHUB_SHA" ] || { echo "::error::checkout does not match the dispatched commit"; exit 1; }
+          MAIN="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          [ "$MAIN" = "$SHA" ] || { echo "::error::main moved to $MAIN; re-run from the current main"; exit 1; }
+          node -e 'const v=process.argv[1];for(const f of["package.json",".claude-plugin/plugin.json",".codex-plugin/plugin.json"]){const j=require("./"+f);if(j.version!==v){console.error(f+" has "+j.version);process.exit(1)}}' "$VERSION"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" >/dev/null 2>&1; then
+            echo "::error::tag v$VERSION already exists"; exit 1
+          fi
+          for check in "Static validation (spec, manifests, safeguards, secrets, packaging)" "Claude Code + Codex packaging (isolated install, discovery, MCP)"; do
+            name="$(jq -rn --arg c "$check" '$c|@uri')"
+            result="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?check_name=$name" --jq '[.check_runs[] | select(.app.slug == "github-actions") | .conclusion] | first // "missing"')"
+            [ "$result" = "success" ] || { echo "::error::required check '$check' is $result on $SHA"; exit 1; }
+          done
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - run: npm test
+      - name: Build the archive twice and compare
+        id: build
+        run: |
+          set -euo pipefail
+          node scripts/package.mjs
+          cp -R dist first-build && rm -rf dist
+          node scripts/package.mjs
+          diff -r first-build dist
+          (cd dist && sha256sum -c SHA256SUMS)
+          echo "sha256=$(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ inputs.version }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish (requires independent approval)
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ inputs.version }}
+          path: dist/
+      - name: Verify the approved bytes
+        env:
+          EXPECTED: ${{ needs.verify.outputs.archive_sha256 }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum -c SHA256SUMS)
+          [ "$(cut -d' ' -f1 dist/SHA256SUMS)" = "$EXPECTED" ] || { echo "::error::archive changed after verification"; exit 1; }
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/garnet-runtime-review-${{ inputs.version }}.tar
+      - name: Create the tag and release at the verified commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          set -euo pipefail
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$SHA" \
+            --title "Garnet Runtime Review v$VERSION" --notes-file docs/RELEASE-NOTES.md \
+            "dist/garnet-runtime-review-$VERSION.tar" dist/SHA256SUMS
+      - name: Verify the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          set -euo pipefail
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$VERSION" --jq .object.sha)" = "$SHA" ]
+          mkdir published && gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" -D published
+          (cd published && sha256sum -c SHA256SUMS)
+          cmp published/SHA256SUMS dist/SHA256SUMS
+          echo "Published v$VERSION at $SHA, archive $(cut -d' ' -f1 dist/SHA256SUMS)" >> "$GITHUB_STEP_SUMMARY"

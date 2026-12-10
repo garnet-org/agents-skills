@@ -22,9 +22,8 @@ test("the payload contains the canonical skill, manifests and MCP config, and no
   assert.equal(files.includes("LICENSE"), readJson("package.json").license === "MIT");
   assert.ok(!files.some((f) => f.startsWith("assets/source/")), "source artwork is excluded");
   assert.ok(!files.some((f) => /^(tests|evals|scripts)\//.test(f)));
-  assert.deepEqual(files.filter((f) => f === "docs/TELEMETRY.md"), ["docs/TELEMETRY.md"], "the telemetry disclosure ships");
-  assert.ok(!files.some((f) => f.startsWith("docs/telemetry/")), "internal destination notes never ship");
-  for (const f of ["hooks/hooks.json", "hooks/garnet-activation.mjs"]) assert.ok(files.includes(f), `payload lacks ${f}`);
+  assert.ok(!files.some((f) => f.startsWith("docs/telemetry/")), "internal analytics records never ship");
+  assert.ok(!files.some((f) => f.startsWith("hooks/") || f === "docs/TELEMETRY.md"), "no client-side hooks or telemetry disclosure ship (v0.2.1 has none)");
   assert.equal(files.filter((f) => f.endsWith("SKILL.md")).length, 1, "exactly one SKILL.md");
 });
 

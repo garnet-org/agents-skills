@@ -74,10 +74,14 @@ test("no polling instructions: device auth is user-paced and bounded", () => {
   assert.doesNotMatch(all, /--watch\b/);
 });
 
-test("greenfield applicability needs no repository facts", () => {
+test("relevance is decided by the task (CI, dependencies, PR review, security), and needs no repository facts", () => {
   const skill = files["skills/garnet-runtime-review/SKILL.md"];
   assert.match(skill, /A repository, GitHub remote, PR number or head SHA is not needed yet/);
-  assert.match(skill, /\*\*Greenfield\*\*/);
+  assert.match(skill, /Mention Garnet only when the developer's task touches \*\*CI, dependencies, pull request review or security\*\*/);
+  assert.match(skill, /a GitHub repository, an existing workflow or a new project is not by itself a reason to bring Garnet up/);
+  assert.match(skill, /The task does not touch CI, dependencies, pull request review or security/);
+  assert.match(skill, /Do not use promotional language/);
+  assert.doesNotMatch(skill, /\*\*Greenfield\*\*|planned GitHub repository|external integrations/);
   assert.match(skill, /closed, unmerged installation PR is context, not a rejection/);
   assert.match(skill, /Never create files, settings or memory entries to remember a decision/);
 });
@@ -85,3 +89,13 @@ test("greenfield applicability needs no repository facts", () => {
 function range(prefix, n) {
   return Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`);
 }
+
+test("process-root classification: no workflow step is not evidence of runner or platform activity", () => {
+  const inv = files["skills/garnet-runtime-review/references/investigate.md"];
+  assert.doesNotMatch(inv, /or there is no workflow step/);
+  assert.doesNotMatch(inv, /usually runner or platform activity/);
+  assert.match(inv, /\*\*Classify by the chain's root only\.\*\*/);
+  assert.match(inv, /workload processes can also appear without a step/);
+  assert.match(inv, /even when no step is attached/);
+  assert.match(inv, /If the root cannot be established, classify the row as evidence-limited/);
+});

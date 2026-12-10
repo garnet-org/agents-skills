@@ -2,23 +2,19 @@
 
 This project uses [Semantic Versioning](https://semver.org/).
 
-## [0.2.0]
+## [0.2.1]
 
-- **The repository moves to [garnet-org/agents-skills](https://github.com/garnet-org/agents-skills).** Install commands, plugin metadata and the skill's `metadata.source` use the new location.
-- **Adds activation analytics to the Claude Code and Codex plugins, on by default.**
-  - Opt out with `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1`. Every opt-out wins, including the clients' own telemetry and hook controls.
-  - Skills CLI and manual installs carry no hooks and send nothing.
-- **Each event is anonymous and schema-validated:**
-  - it carries no prompts, code, paths, credentials or IP address;
-  - it names a repository only with local evidence that this is permitted: a public repository in GitHub Actions, or a committed repository policy or organization policy;
-  - no repository is looked up, and no developer setup is needed.
-- **Detection is labelled by confidence.** Claude Code activations are confirmed native events. Codex `$` mentions are explicit requests, and Codex skill-file reads are heuristic.
-- **Codex runs the hooks only after you trust them,** and asks again after each plugin update.
-- **The sender treats the inspected repository as untrusted.** Repository-local Git configuration (`core.fsmonitor`, textconv drivers) cannot run code through it.
-- **Security reports go to security@garnet.ai** ([SECURITY.md](SECURITY.md)).
-- **The canonical skill's instructions are unchanged.** Only `metadata.version` and `metadata.source` changed.
+- **Removes client-side hooks and activation analytics completely.**
+  - The plugins no longer register or ship any hooks, analytics sender or capture token.
+  - Runtime Review is now the CI record plus a read-only skill, with no code running in the agent session.
+  - See [upgrading from v0.2.0](docs/INSTALL.md#upgrading-from-v020) to remove the v0.2.0 hooks.
+- **The skill comes up only when the task touches CI, dependencies, pull request review or security.** It no longer recommends Garnet for a new project or an external integration on their own.
+- **Process classification uses the process root only.** A process with no workflow step is no longer treated as runner or platform activity; a workload-rooted process stays workload.
+- **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment, while release candidates are published automatically from `main`. See [RELEASING.md](docs/RELEASING.md).
 
-[Telemetry details](docs/TELEMETRY.md)
+## [0.2.0] (superseded by 0.2.1)
+
+Moved the repository to `garnet-org/agents-skills` and added client-side activation analytics hooks, on by default. Those hooks are removed in 0.2.1.
 
 ## [0.1.0]
 

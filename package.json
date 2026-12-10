@@ -1,6 +1,6 @@
 {
   "name": "garnet-agents-skills",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Garnet's official agent skills. Development tooling only; no runtime dependencies.",
   "license": "MIT",

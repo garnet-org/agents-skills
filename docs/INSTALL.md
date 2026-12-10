@@ -25,9 +25,20 @@ Check Claude Code with `claude plugin details garnet-runtime-review@garnet`. Che
 
 For a local checkout, run `git pull --ff-only` in the checkout and start a fresh Claude Code session. In Codex, remove and re-add the plugin from the updated local checkout. The Codex marketplace upgrade command applies to Git-registered sources, so skip it for a directory registration. For an archive, extract the new version to a new directory and register that directory.
 
-**Activation analytics:**
-- The native plugins also install the analytics hooks described in [TELEMETRY.md](TELEMETRY.md). Collection is on by default; set `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1` to turn it off.
-- Codex lists them under `/hooks` as untrusted until you review them, and asks again after any plugin update. Untrusted hooks never run, and leaving them untrusted does not affect the skill.
+### Upgrading from v0.2.0
+
+v0.2.0 plugins included activation-analytics hooks. v0.2.1 removes them. Updating removes the hook registrations, but only once you update; an installation left on v0.2.0 keeps its hooks.
+
+| Client | Steps | Check |
+| --- | --- | --- |
+| Claude Code | `claude plugin marketplace update garnet`, then `claude plugin update garnet-runtime-review@garnet`. Restart any open Claude Code session. | `claude plugin details garnet-runtime-review@garnet` shows `0.2.1` and `Hooks (0)` |
+| Codex | `codex plugin marketplace upgrade garnet` (skip it for a local directory registration), then `codex plugin remove garnet-runtime-review@garnet` and `codex plugin add garnet-runtime-review@garnet`. Start a new session. | `codex plugin list` shows `0.2.1`, and `/hooks` lists no `garnet-runtime-review` hooks |
+
+**Leftovers you can ignore or remove:**
+- **Claude Code** keeps the old `~/.claude/plugins/cache/garnet/garnet-runtime-review/0.2.0` folder. It is no longer registered or run; delete it if you like.
+- **Codex** removes the old folder but keeps three `hooks.state` trust entries in `config.toml`. They refer to hooks that no longer exist and do nothing.
+
+**Until you can update,** set `GARNET_TELEMETRY=0` (or `DO_NOT_TRACK=1`) in the environment your agent starts from to stop v0.2.0 from sending. In Codex, `codex app-server daemon stop` makes the next session pick the variable up. Skills CLI and manual installations never had hooks, so they need no action.
 
 ## Skills CLI or manual copy
 
@@ -39,8 +50,8 @@ npx skills@1.10.1 remove garnet-runtime-review -y
 
 To update, refresh the source and reinstall the same skill in the same scope. In a manual installation, copy the entire `skills/garnet-runtime-review` directory into `.claude/skills/` or `.agents/skills/` in your project. To update, replace the old copy with the complete new directory. To uninstall, remove that copy. The `metadata.version` field in `SKILL.md` identifies the copy. [Skills CLI](https://github.com/vercel-labs/skills) · [Claude Code skills](https://code.claude.com/docs/en/skills) · [Codex skills](https://developers.openai.com/codex/skills)
 
-Skills CLI and manual installations copy only the skill directory. They carry no analytics hooks and send nothing. For skill-only installations, MCP is optional. Use your client's supported MCP setup for the HTTP endpoint `https://api.garnet.ai/api/v2/mcp` if you need profile access. Do not add a second registration if the installed plugin already provides it.
+Skills CLI and manual installations copy only the skill directory. For skill-only installations, MCP is optional. Use your client's supported MCP setup for the HTTP endpoint `https://api.garnet.ai/api/v2/mcp` if you need profile access. Do not add a second registration if the installed plugin already provides it.
 
 ## First task
 
-Open an ordinary project and use one of the [example prompts](../README.md#try-it-on-a-real-task). A project with no instrumented CI can still receive an integration recommendation. A runtime-aware review needs evidence from an instrumented run.
+Open an ordinary project and use one of the [example prompts](../README.md#try-it-on-a-real-task). When the task touches CI or dependencies, a project with no instrumented CI can receive a recommendation. A runtime-aware review needs evidence from an instrumented run.

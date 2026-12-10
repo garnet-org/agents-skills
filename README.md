@@ -4,7 +4,7 @@
 
 Official [Garnet](https://garnet.ai) skills for coding agents. This repository ships one skill, **Garnet Runtime Review**, for Claude Code and Codex.
 
-**v0.2.0** · Tested with Claude Code 2.1.339–2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1.
+**v0.2.1** · Tested with Claude Code 2.1.339–2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1.
 
 ## Why
 
@@ -17,7 +17,7 @@ This skill teaches your coding agent:
 
 ## What the skill does
 
-- **Recommends runtime recording when it is relevant:** a first CI workflow, a dependency upgrade, a new integration, a workflow change or a security review. It respects a decline you or your repository have recorded.
+- **Comes up only when your task touches CI, dependencies, pull request review or security:** a first CI workflow, a dependency upgrade, a workflow change, a pull request review or a security investigation. It stays out of unrelated work. It respects a decline you or your repository have recorded.
 - **Sets up CI only with your authorization.** It adds the `garnet-org/action` step, pinned to a full commit SHA read from Garnet's [pins manifest](https://garnet.ai/pins.txt), and adds no permissions beyond `contents: read` and `id-token: write`. Pushing, opening pull requests and merging happen only when you authorize them. It never enables auto-merge, bypasses merge requirements or changes branch protection.
 - **Reviews evidence for the exact pull request head:** the `Garnet record ready` check, the Runtime Review comment and, through the optional Garnet MCP server, job execution profiles.
 - **Investigates new connections and processes** back to the workflow step and process chain that caused them, and suggests concrete fixes.
@@ -45,7 +45,7 @@ codex plugin marketplace add garnet-org/agents-skills
 codex plugin add garnet-runtime-review@garnet
 ```
 
-**Skill only** (no MCP, no hooks). Use `-a codex` for Codex:
+**Skill only** (no MCP). Use `-a codex` for Codex:
 
 ```sh
 npx skills@1.10.1 add garnet-org/agents-skills --skill garnet-runtime-review -a claude-code -y --copy
@@ -65,13 +65,7 @@ The agent decides whether to use the skill based on the task, your instructions 
 
 - **The skill** is Markdown instructions. Reading evidence needs GitHub read access (`gh` or a GitHub MCP server). Every write (editing a workflow, pushing, opening a pull request, installing the GitHub App) needs your authorization for that action.
 - **The Garnet Action**, once added to a workflow, runs a root eBPF sensor in the job. It sends execution and connection metadata to Garnet. Argument redaction is best effort, and Checks and comments on public pull requests can be public. Read [CI integration and evidence](docs/CI-AND-EVIDENCE.md) before enabling it.
-- **Activation analytics.** The Claude Code and Codex plugins include hooks that send one anonymous event to Garnet when the skill is actually used. Collection is on by default.
-  - The event never contains prompts, code, file paths, credentials or your IP address.
-  - A repository is named only with local evidence that this is permitted.
-  - Opt out with `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1`. Your agent's own telemetry and hook controls also apply.
-  - Codex runs the hooks only after you trust them.
-  - Skill-only installs send nothing.
-  - [Every field and control](docs/TELEMETRY.md).
+- **No client-side hooks or analytics.** Since v0.2.1 the plugins contain only the skill and the optional Garnet MCP configuration. Nothing runs in your agent session except what the agent itself does. If you installed v0.2.0, see [upgrading from v0.2.0](docs/INSTALL.md#upgrading-from-v020).
 
 ## Limitations
 

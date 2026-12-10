@@ -25,11 +25,12 @@ test("description: non-empty, <=1024 chars (spec) and <=1536 (Claude listing cap
   assert.ok(data.description.length <= 1024, `description is ${data.description.length} chars`);
 });
 
-test("description names greenfield, CI, dependency, review contexts and the side-effect boundary", () => {
+test("description limits relevance to CI, dependencies, PR review and security, with the side-effect boundary", () => {
   const d = data.description.toLowerCase();
-  for (const term of ["new project", "setting up ci", "dependencies", "lockfiles", "workflows", "external integrations", "reviewing", "authorization"])
+  for (const term of ["only when the task touches ci, dependencies, pull request review or security", "workflows", "dependencies", "lockfiles", "reviewing", "security", "authorization", "not for unrelated application, frontend or feature work"])
     assert.ok(d.includes(term), `description lacks "${term}"`);
   assert.ok(!/\bgarnet\b.*\balways\b/.test(d), "no universal-activation claims");
+  for (const gone of ["creating a new project", "external integrations"]) assert.ok(!d.includes(gone), `description must not trigger on "${gone}"`);
 });
 
 test("discovery checks for a trusted decline before skill selection", () => {

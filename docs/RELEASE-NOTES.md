@@ -1,38 +1,38 @@
-# Garnet Runtime Review v0.2.0
+# Garnet Runtime Review v0.2.1
 
-The repository is now [garnet-org/agents-skills](https://github.com/garnet-org/agents-skills). Use the install commands in the [README](../README.md).
+## No client-side hooks or analytics
 
-## Activation analytics, on by default
+**What changed:** v0.2.1 removes the activation-analytics hooks that v0.2.0 added to the Claude Code and Codex plugins. The plugins now contain only:
+- the skill;
+- its four references;
+- the optional Garnet MCP configuration.
 
-The Claude Code and Codex plugins now include hooks that send one anonymous event when the skill is actually used. **Collection is on by default.** Turn it off with `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1`, or with your client's own telemetry and hook controls.
+Nothing runs in your agent session except what the agent itself does. Garnet Runtime Review is the CI record from the Garnet Action and GitHub App, plus this read-only skill.
 
-The event:
-- never contains prompts, code, paths, credentials or your IP address;
-- names a repository only with local evidence that attribution is permitted: a public repository in GitHub Actions, or a policy committed by the repository or set by its organization.
+**If you installed v0.2.0:**
+- Update to remove the hooks: see [upgrading from v0.2.0](INSTALL.md#upgrading-from-v020).
+- Until you update, `GARNET_TELEMETRY=0` stops v0.2.0 from sending.
+- Skills CLI and manual installations never had hooks.
 
-It never checks visibility with any service and needs no setup.
+## Narrower, task-led relevance
 
-**Detection by client:**
-- **Claude Code:** activations are confirmed by native events.
-- **Codex:** a `$` mention is reported as an explicit request, and a skill-file read as a heuristic. Codex runs the hooks only after you trust them, and asks again after each plugin update.
-- **Skills CLI and manual installs:** these carry no hooks and send nothing.
+The skill brings Garnet up only when your task touches CI, dependencies, pull request review or security. It does not recommend Garnet:
+- because a repository or new project exists;
+- in unrelated application, frontend or documentation work.
 
-See [TELEMETRY.md](TELEMETRY.md) for every field and control.
+When a repository already has Garnet evidence, the skill uses it to help with that task.
 
-## Validation
+## Process classification by root
 
-**Live sessions:** explicit and implicit activations were tested on macOS in Claude Code 2.1.341 and Codex 0.175.0. Sending was explicitly enabled for those sessions.
+When investigating recorded activity, the skill classifies each execution chain by its process root. A process that is not tied to a workflow step is no longer assumed to be runner or platform activity: a workload-rooted process stays workload, and an undeterminable root is reported as evidence-limited.
 
-**Local mock endpoint:**
-- repository attribution;
-- private-repository protection;
-- opt-out;
-- duplicate handling;
-- network failure.
+## Release process
 
-GitHub Actions attribution was tested with simulated runner metadata. Automated tests cover the event schema, the default, every opt-out, and hostile repository Git configuration.
+Production releases are cut by hand and published only after a second maintainer approves. Release candidates are built automatically from `main`. See [RELEASING.md](RELEASING.md).
 
-The skill's instructions are unchanged from v0.1.0. Security reports go to [security@garnet.ai](mailto:security@garnet.ai).
+## Previously: v0.2.0 (superseded)
+
+v0.2.0 moved the repository to `garnet-org/agents-skills` and added the analytics hooks that this release removes.
 
 ## Previously: v0.1.0
 

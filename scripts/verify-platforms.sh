@@ -68,8 +68,8 @@ check "details lists MCP server garnet" "grep -q 'MCP servers (1)  garnet' <<<\"
 CROOT="$(find "$CLAUDE_CONFIG_DIR/plugins/cache" -type d -path '*/garnet-runtime-review/*' -name "$VERSION" | head -1)"
 check "installed copy resolves every SKILL.md reference link" "skill_links_resolve '$CROOT'"
 MCPL="$("$CLAUDE_BIN" mcp list 2>&1 || true)"
-check "details lists the activation-analytics hooks" "grep -qiE 'Hooks? \\([0-9]+\\)' <<<\"\$DETAILS\""
-check "installed copy ships hooks/hooks.json and the sender" "[ -f '$CROOT/hooks/hooks.json' ] && [ -f '$CROOT/hooks/garnet-activation.mjs' ]"
+check "details lists no hooks (the plugin registers none)" "! grep -qiE 'Hooks? \\([1-9][0-9]*\\)' <<<\"\$DETAILS\""
+check "installed copy ships no hooks directory or telemetry sender" "[ ! -e '$CROOT/hooks' ] && [ -z \"\$(find '$CROOT' -name 'garnet-activation*' -o -name 'hooks.json')\" ] && ! grep -rqE 'phc_[A-Za-z0-9]{20}' '$CROOT'"
 check "plugin MCP registered and connected (claude mcp list)" "grep -q 'plugin:garnet-runtime-review:garnet: https://api.garnet.ai/api/v2/mcp (HTTP) - ✔ Connected' <<<\"\$MCPL\""
 unset CLAUDE_CONFIG_DIR
 
@@ -85,7 +85,7 @@ check "installed copy resolves every SKILL.md reference link" "skill_links_resol
 PROBE="$((cd "$SRC" && node "$REPO/scripts/codex-probe.mjs" "$SRC/.claude-plugin/marketplace.json") 2>/dev/null || true)"
 check "app-server: plugin exposes skill and MCP server 'garnet'" "node -e 'const p=JSON.parse(process.argv[1]);process.exit(p.skills.some(s=>s.name===\"garnet-runtime-review:garnet-runtime-review\")&&p.mcpServers.includes(\"garnet\")?0:1)' \"\$PROBE\""
 check "app-server: garnet MCP connected with pr_review and profiles" "node -e 'const p=JSON.parse(process.argv[1]);const t=p.mcpStatus?.tools??[];process.exit(t.includes(\"pr_review\")&&t.includes(\"profiles\")?0:1)' \"\$PROBE\""
-check "app-server: plugin hooks discovered, untrusted until the user reviews them, no errors" "node -e 'const p=JSON.parse(process.argv[1]);const h=p.hooks??[];process.exit(h.length>=3&&h.every(x=>x.trustStatus!==\"trusted\")&&h.some(x=>x.matcher===\"Bash|exec_command|shell\")&&!(p.hookErrors??[]).length?0:1)' \"\$PROBE\""
+check "app-server: plugin registers no hooks, no hook errors" "node -e 'const p=JSON.parse(process.argv[1]);process.exit(Array.isArray(p.hooks)&&p.hooks.length===0&&!(p.hookErrors??[]).length?0:1)' \"\$PROBE\""
 echo "$PROBE" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const p=JSON.parse(s);console.log("      codex mcp:",JSON.stringify(p.mcpStatus?.serverInfo),"tools:",(p.mcpStatus?.tools||[]).join(","))}catch{}})'
 unset CODEX_HOME
 
