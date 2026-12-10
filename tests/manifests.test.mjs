@@ -64,8 +64,9 @@ test("marketplace: single plugin at the repository root, names and descriptions 
 test("MCP: exactly the official Garnet endpoint over HTTP, with no credentials", () => {
   assert.deepEqual(Object.keys(mcp.mcpServers), ["garnet"]);
   assert.deepEqual(mcp.mcpServers.garnet, { type: "http", url: "https://api.garnet.ai/api/v2/mcp" });
-  const skillText = read("skills/garnet-runtime-review/SKILL.md");
-  assert.ok(skillText.includes("https://api.garnet.ai/api/v2/mcp"));
+  // The skill must document exactly this endpoint: compare whole URLs, not substrings.
+  const documented = new Set(read("skills/garnet-runtime-review/SKILL.md").match(/https:\/\/[^\s`'"()<>]+/g) ?? []);
+  assert.ok(documented.has(mcp.mcpServers.garnet.url), "SKILL.md documents the configured MCP endpoint");
 });
 
 test("platform metadata stays outside the portable skill", () => {
