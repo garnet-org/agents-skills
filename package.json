@@ -1,0 +1,25 @@
+{
+  "name": "garnet-agents-skills",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Garnet's official agent skills. Development tooling only; no runtime dependencies.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/garnet-org/agents-skills.git"
+  },
+  "homepage": "https://github.com/garnet-org/agents-skills#readme",
+  "bugs": {
+    "url": "https://github.com/garnet-org/agents-skills/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.mjs\"",
+    "validate:claude": "bash scripts/validate-claude.sh",
+    "verify:platforms": "bash scripts/verify-platforms.sh",
+    "package": "node scripts/package.mjs"
+  }
+}

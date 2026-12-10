@@ -1,0 +1,48 @@
+name: Validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static:
+    name: Static validation (spec, manifests, safeguards, secrets, packaging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - run: npm test
+      - run: node scripts/package.mjs
+  platforms:
+    name: Claude Code + Codex packaging (isolated install, discovery, MCP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      # Pinned client versions; these are the versions verified locally.
+      - run: npm ci --prefix .github/ci-tools --ignore-scripts --no-audit --no-fund
+      - name: Verify platforms without starting model sessions
+        run: |
+          export PATH="$PWD/.github/ci-tools/node_modules/.bin:$PATH"
+          tmp_bin="$(mktemp -d)"
+          ln -s "$PWD/.github/ci-tools/node_modules/@anthropic-ai/claude-code-linux-x64/claude" "$tmp_bin/claude"
+          export PATH="$tmp_bin:$PATH"
+          bash scripts/verify-platforms.sh

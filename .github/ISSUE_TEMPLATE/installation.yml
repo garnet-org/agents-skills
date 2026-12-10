@@ -1,0 +1,18 @@
+name: Installation issue
+description: Report trouble installing, updating or removing the skill.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep credentials, tokens, sensitive runtime metadata and private execution profiles out of public issues.
+        For vulnerabilities, follow [SECURITY.md](https://github.com/garnet-org/agents-skills/security/policy).
+  - type: textarea
+    id: details
+    attributes:
+      label: Installation method and redacted error
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Steps to reproduce, client and version

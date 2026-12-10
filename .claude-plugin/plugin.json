@@ -1,0 +1,13 @@
+{
+  "name": "garnet-runtime-review",
+  "displayName": "Garnet Runtime Review",
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "Runtime verification for GitHub Actions CI: plan and install Garnet with your authorization, then read, investigate and report what pull request jobs actually executed and connected to.",
+  "author": { "name": "Garnet" },
+  "homepage": "https://docs.garnet.ai/consume",
+  "repository": "https://github.com/garnet-org/agents-skills",
+  "icon": "./assets/plugin-icon.png",
+  "privacyPolicyUrl": "https://www.garnet.ai/privacy-policy",
+  "keywords": ["ci", "github-actions", "runtime-review", "supply-chain", "mcp"]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "garnet-ci-tools",
+  "private": true,
+  "dependencies": {
+    "@anthropic-ai/claude-code": "2.1.339",
+    "@openai/codex": "0.173.0"
+  }
+}

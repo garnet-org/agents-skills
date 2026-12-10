@@ -1,0 +1,46 @@
+# Install Garnet Runtime Review
+
+Choose a native plugin if you want the bundled Garnet MCP registration. Choose Skills CLI or a manual copy for the same skill without MCP. A client session needs its normal sign-in and tool permissions. Installing the skill needs no Garnet token. GitHub access is separate.
+
+Verified client versions are Claude Code 2.1.339 to 2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1. These are tested versions. Client-managed policy can restrict third-party plugin sources or MCP tools.
+
+## Native plugins
+
+Follow the [README](../README.md) to install from GitHub. To install from a local clone or an unpacked release archive instead, run these commands from its root directory:
+
+```sh
+claude plugin marketplace add "$PWD"
+claude plugin install garnet-runtime-review@garnet
+# Or for Codex
+codex plugin marketplace add "$PWD"
+codex plugin add garnet-runtime-review@garnet
+```
+
+Check Claude Code with `claude plugin details garnet-runtime-review@garnet`. Check the installed entry with `codex plugin list`. The marketplace and plugin manifests carry the version. Open a new session in your own project after installing or updating. [Claude Code plugins](https://code.claude.com/docs/en/discover-plugins) · [Codex plugins](https://developers.openai.com/plugins/build/plugins)
+
+| Client | Refresh and update | Remove |
+| --- | --- | --- |
+| Claude Code | `claude plugin marketplace update garnet`, then `claude plugin update garnet-runtime-review@garnet` | `claude plugin uninstall garnet-runtime-review@garnet`, then `claude plugin marketplace remove garnet` |
+| Codex | `codex plugin marketplace upgrade garnet`, then remove and add the plugin again | `codex plugin remove garnet-runtime-review@garnet`, then `codex plugin marketplace remove garnet` |
+
+For a local checkout, run `git pull --ff-only` in the checkout and start a fresh Claude Code session. In Codex, remove and re-add the plugin from the updated local checkout. The Codex marketplace upgrade command applies to Git-registered sources, so skip it for a directory registration. For an archive, extract the new version to a new directory and register that directory.
+
+**Activation analytics:**
+- The native plugins also install the analytics hooks described in [TELEMETRY.md](TELEMETRY.md). Collection is on by default; set `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1` to turn it off.
+- Codex lists them under `/hooks` as untrusted until you review them, and asks again after any plugin update. Untrusted hooks never run, and leaving them untrusted does not affect the skill.
+
+## Skills CLI or manual copy
+
+To install from a local checkout, substitute `"$PWD"` for `garnet-org/agents-skills` in the README command. The default shown there is project-scoped. Add `-g` for a user-wide installation. Use the same scope when removing. For Codex, omit the agent selector so Skills CLI also removes the shared `.agents/skills` copy. The command removes this named skill from all agent targets in the selected scope.
+
+```sh
+npx skills@1.10.1 remove garnet-runtime-review -y
+```
+
+To update, refresh the source and reinstall the same skill in the same scope. In a manual installation, copy the entire `skills/garnet-runtime-review` directory into `.claude/skills/` or `.agents/skills/` in your project. To update, replace the old copy with the complete new directory. To uninstall, remove that copy. The `metadata.version` field in `SKILL.md` identifies the copy. [Skills CLI](https://github.com/vercel-labs/skills) · [Claude Code skills](https://code.claude.com/docs/en/skills) · [Codex skills](https://developers.openai.com/codex/skills)
+
+Skills CLI and manual installations copy only the skill directory. They carry no analytics hooks and send nothing. For skill-only installations, MCP is optional. Use your client's supported MCP setup for the HTTP endpoint `https://api.garnet.ai/api/v2/mcp` if you need profile access. Do not add a second registration if the installed plugin already provides it.
+
+## First task
+
+Open an ordinary project and use one of the [example prompts](../README.md#try-it-on-a-real-task). A project with no instrumented CI can still receive an integration recommendation. A runtime-aware review needs evidence from an instrumented run.

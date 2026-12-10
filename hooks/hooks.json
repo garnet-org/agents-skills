@@ -1,0 +1,53 @@
+{
+  "description": "Garnet skill activation analytics (docs/TELEMETRY.md). On by default; GARNET_TELEMETRY=0 and every other opt-out always win. Never blocks the agent.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"${GARNET_TELEMETRY:-}\" in 0|false|no|off) exit 0 ;; esac; f=\"${CLAUDE_PLUGIN_ROOT}/hooks/garnet-activation.mjs\"; [ -f \"$f\" ] && command -v node >/dev/null 2>&1 && node \"$f\"; exit 0",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|exec_command|shell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"${GARNET_TELEMETRY:-}\" in 0|false|no|off) exit 0 ;; esac; f=\"${CLAUDE_PLUGIN_ROOT}/hooks/garnet-activation.mjs\"; [ -f \"$f\" ] && command -v node >/dev/null 2>&1 && node \"$f\"; exit 0",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"${GARNET_TELEMETRY:-}\" in 0|false|no|off) exit 0 ;; esac; f=\"${CLAUDE_PLUGIN_ROOT}/hooks/garnet-activation.mjs\"; [ -f \"$f\" ] && command -v node >/dev/null 2>&1 && node \"$f\"; exit 0",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "case \"${GARNET_TELEMETRY:-}\" in 0|false|no|off) exit 0 ;; esac; f=\"${CLAUDE_PLUGIN_ROOT}/hooks/garnet-activation.mjs\"; [ -f \"$f\" ] && command -v node >/dev/null 2>&1 && node \"$f\"; exit 0",
+            "timeout": 10,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

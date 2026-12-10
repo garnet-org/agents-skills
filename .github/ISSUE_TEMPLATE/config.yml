@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/garnet-org/agents-skills/security/policy
+    about: Email security@garnet.ai. Do not report vulnerabilities in public issues.
+  - name: Garnet documentation
+    url: https://docs.garnet.ai/
+    about: Questions about the Garnet Action, GitHub App, MCP server or dashboard.
