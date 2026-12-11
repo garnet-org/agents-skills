@@ -7,6 +7,7 @@ Open an issue to propose a change to behaviour, compatibility or documentation. 
 - **One canonical skill.** Edit only `skills/garnet-runtime-review/`. Platform manifests and packaging read those files. Do not add copies.
 - **Explain any change** to evidence interpretation, authorization rules or collection scope, and keep or add tests that cover it.
 - **No client-side code in the plugins.** Do not add hooks, analytics or other code that runs in the agent session. The skill is read-only guidance plus the optional MCP configuration.
+- **Keep the skill read-only.** Do not add instructions that edit files, install, commit, push, change pull requests, approve, merge, change settings or handle credentials. Setup help is a proposal for the developer.
 - **Keep documentation honest.** State the client and version you verified, and any limitations.
 - **Never submit** transcripts, raw runtime profiles, credentials or generated archives.
 

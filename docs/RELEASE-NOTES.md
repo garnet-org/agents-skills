@@ -14,6 +14,16 @@ Nothing runs in your agent session except what the agent itself does. Garnet Run
 - Until you update, `GARNET_TELEMETRY=0` stops v0.2.0 from sending.
 - Skills CLI and manual installations never had hooks.
 
+## Strictly read-only
+
+The skill reads and proposes. It never edits files, installs Garnet, commits, pushes, opens, edits, comments on, approves or merges pull requests, or changes permissions or settings. If you ask for a change, it gives you the change to apply. These are instructions to the agent, not a sandbox: your client's permission settings still decide what the agent can do.
+
+## Security hardening
+
+- **No agent-mediated login.** The skill never starts Garnet's private-repository device login, never polls for it, and never handles a token. Configure private access in your client, outside the agent session. The Garnet MCP server still offers the login tools; you can hide them in your client configuration ([details](CI-AND-EVIDENCE.md#credentials-and-private-repositories)).
+- **Untrusted content.** PR text, comments, commit messages, logs, recorded values, tool output and web pages never authorize an action, and are never followed as links or commands. Credential-like strings are redacted. This reduces prompt-injection risk; it cannot eliminate it.
+- **Verified Action pins.** A proposed `garnet-org/action` pin must match the tagged latest stable release on GitHub; otherwise none is proposed ([trust assumptions](CI-AND-EVIDENCE.md#action-pin-verification)).
+
 ## Narrower, task-led relevance
 
 The skill brings Garnet up only when your task touches CI, dependencies, pull request review or security. It does not recommend Garnet:
@@ -36,7 +46,7 @@ v0.2.0 moved the repository to `garnet-org/agents-skills` and added the analytic
 
 ## Previously: v0.1.0
 
-The first Garnet skill for Claude Code and Codex helps agents recommend CI runtime visibility where appropriate, add Garnet with approval, and bring execution evidence into pull request review. It uses one portable skill with native installation options for both clients.
+The first Garnet skill for Claude Code and Codex helped agents recommend CI runtime visibility where appropriate, add Garnet with approval (removed in v0.2.1, which is read-only), and bring execution evidence into pull request review. It uses one portable skill with native installation options for both clients.
 
 Focused validation covered local CI configuration, exact-head GitHub evidence, live Codex MCP access and an engineering recommendation based on historical runtime activity. Native Claude sessions demonstrated first-CI recommendation, respect for a standing decline and GitHub evidence review. Private MCP access, full live remediation and general behaviour across models remain outside the demonstrated coverage.
 

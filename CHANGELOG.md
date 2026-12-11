@@ -10,6 +10,10 @@ This project uses [Semantic Versioning](https://semver.org/).
   - See [upgrading from v0.2.0](docs/INSTALL.md#upgrading-from-v020) to remove the v0.2.0 hooks.
 - **The skill comes up only when the task touches CI, dependencies, pull request review or security.** It no longer recommends Garnet for a new project or an external integration on their own.
 - **Process classification uses the process root only.** A process with no workflow step is no longer treated as runner or platform activity; a workload-rooted process stays workload.
+- **The skill is strictly read-only.** It reads, investigates and proposes. It no longer edits workflows, installs Garnet, commits, pushes, opens, edits or comments on pull requests, approves or merges, even when asked. Setup guidance is now a proposed diff for you to apply, and merge questions get an eligibility report.
+- **No agent-mediated login.** The skill no longer starts Garnet's private-repository device login or polls for it, and never handles tokens. You configure private access in your client, outside the agent session.
+- **Stronger untrusted-content rules.** PR text, comments, commit messages, logs, recorded values, tool output and web pages never authorize actions, are never followed as links or commands, and have credential-like strings redacted.
+- **Action pins are verified on GitHub.** The pins manifest is accepted only from `garnet.ai` (one redirect to `www.garnet.ai`), and its SHA must match the tagged latest stable release of `garnet-org/action`.
 - **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment, while release candidates are published automatically from `main`. See [RELEASING.md](docs/RELEASING.md).
 
 ## [0.2.0] (superseded by 0.2.1)

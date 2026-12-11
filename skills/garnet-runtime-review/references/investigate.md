@@ -92,8 +92,8 @@ Remediation changes **what the software does**. It never changes **what CI exerc
 - the trade-offs (maintenance, performance, licence, supply-chain exposure);
 - whether it fits in the same PR.
 
-**Applying it.** Changes follow the authorization tiers in [deliver.md](deliver.md). Then the new head needs a new evidence read (evidence.md). <!-- sg:R7 -->
-- Until a usable record for that head shows the result, report "fix pushed; runtime record for `<sha7>` not yet available". Do not claim the fix worked.
+**Applying it.** This skill proposes the change and never applies it ([deliver.md](deliver.md) §1). After the developer pushes it, the new head needs a new evidence read (evidence.md). <!-- sg:R7 -->
+- Until a usable record for that head shows the result, report "runtime record for `<sha7>` not yet available". Do not claim the fix worked.
 
 ## 7. Output for each row
 

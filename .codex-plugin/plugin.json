@@ -2,7 +2,7 @@
   "name": "garnet-runtime-review",
   "version": "0.2.1",
   "license": "MIT",
-  "description": "Runtime verification for GitHub Actions CI: plan and install Garnet with your authorization, then read, investigate and report what pull request jobs actually executed and connected to.",
+  "description": "Read-only runtime review for GitHub Actions CI: reads what pull request jobs actually executed and connected to, as recorded by Garnet, investigates it, and proposes fixes and setup steps for you to apply.",
   "interface": {
     "displayName": "Garnet Runtime Review",
     "logo": "./assets/plugin-icon.png",
