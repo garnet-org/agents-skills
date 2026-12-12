@@ -8,6 +8,7 @@ import { ROOT, parseFrontmatter, read, readJson } from "./lib/repo.mjs";
 
 const plugin = readJson(".claude-plugin/plugin.json");
 const codex = readJson(".codex-plugin/plugin.json");
+const devin = readJson(".devin-plugin/plugin.json");
 const market = readJson(".claude-plugin/marketplace.json");
 const mcp = readJson(".mcp.json");
 const pkg = readJson("package.json");
@@ -73,6 +74,22 @@ test("platform metadata stays outside the portable skill", () => {
   for (const extra of ["plugin.json", "mcp.json", ".cursor-plugin", "skills/garnet-runtime-review/agents"])
     assert.ok(!existsSync(join(ROOT, extra)), `unexpected ${extra}: add only after platform verification`);
   assert.ok(!existsSync(join(ROOT, "CLAUDE.md")), "root CLAUDE.md fails strict plugin validation; use .claude/CLAUDE.md");
+});
+
+test("Devin plugin manifest matches identity, logo, MCP endpoint, and marketplace limits", () => {
+  assert.equal(devin.name, plugin.name);
+  assert.equal(devin.displayName, plugin.displayName);
+  assert.equal(devin.repository, plugin.repository);
+  assert.equal(devin.homepage, plugin.homepage);
+  assert.equal(devin.logo, plugin.icon);
+  assert.ok(devin.shortDescription.length > 0 && devin.shortDescription.length <= 40, `shortDescription is ${devin.shortDescription.length} chars`);
+  assert.ok(devin.description.length >= 60 && devin.description.length <= 130, `description is ${devin.description.length} chars`);
+  assert.ok(!devin.description.endsWith("."), "Devin description must not end with a period");
+  assert.deepEqual(Object.keys(devin.mcpServers), ["garnet"]);
+  assert.equal(devin.mcpServers.garnet.url, mcp.mcpServers.garnet.url);
+  assert.ok(devin.setup?.notice && Array.isArray(devin.setup?.steps) && devin.setup.steps.length > 0);
+  assert.match(devin.setup.notice, /read-only/i);
+  assert.match(devin.setup.notice, /no hooks/i);
 });
 
 test("all distributions declare MIT and include the Garnet Labs Inc. license", () => {

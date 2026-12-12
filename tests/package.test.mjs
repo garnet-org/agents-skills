@@ -15,7 +15,7 @@ test("the archive is byte-for-byte reproducible", () => {
 
 test("the payload contains the canonical skill, manifests and MCP config, and nothing from tests or evals", () => {
   const files = payloadFiles();
-  for (const f of [...SKILL_FILES, ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", ".codex-plugin/plugin.json", ".mcp.json", "assets/logo-readme.svg", "assets/plugin-icon.png", "README.md", "SECURITY.md"])
+  for (const f of [...SKILL_FILES, ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", ".codex-plugin/plugin.json", ".devin-plugin/plugin.json", ".mcp.json", "assets/logo-readme.svg", "assets/plugin-icon.png", "README.md", "SECURITY.md"])
     assert.ok(files.includes(f), `payload lacks ${f}`);
   const readmeLogo = read("README.md").match(/<img src="([^"]+)"/)?.[1];
   assert.ok(files.includes(readmeLogo), "the README logo is packaged");
