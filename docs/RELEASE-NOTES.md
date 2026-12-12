@@ -40,7 +40,7 @@ When investigating recorded activity, the skill classifies each execution chain 
 
 ## Release process
 
-Production releases are cut by hand and published only after a second maintainer approves. Release candidates are built automatically from `main`. See [RELEASING.md](RELEASING.md).
+Production releases are cut by hand and published only after a second maintainer approves. Release candidates come from the separate `next` branch, and are published only when maintainers turn that on. See [RELEASING.md](RELEASING.md).
 
 ## Previously: v0.2.0 (superseded)
 

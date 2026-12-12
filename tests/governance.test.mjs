@@ -18,7 +18,10 @@ const compliant = () => ({
       rules: [{ type: "creation" }, { type: "update" }, { type: "deletion" }] },
     { target: "tag", enforcement: "active", bypass_actors: [], conditions: { ref_name: { include: ["refs/tags/v*-rc.*"], exclude: [] } },
       rules: [{ type: "update" }, { type: "deletion" }] },
+    { target: "branch", enforcement: "active", bypass_actors: [], conditions: { ref_name: { include: ["refs/heads/next"], exclude: [] } },
+      rules: [{ type: "deletion" }, { type: "non_fast_forward" }, { type: "pull_request", parameters: { required_approving_review_count: 1 } }] },
   ],
+  nextExists: true,
   environment: { name: "production", can_admins_bypass: false,
     protection_rules: [{ type: "required_reviewers", prevent_self_review: true, reviewers: [{ type: "User" }] }],
     deployment_branch_policy: { protected_branches: false, custom_branch_policies: true } },
@@ -32,7 +35,7 @@ const failing = (s, opts = { appId: APP }) => evaluateGovernance(s, opts).filter
 
 test("every issue #6 setting passes when configured as docs/RELEASING.md describes", () => {
   const results = evaluateGovernance(compliant(), { appId: APP });
-  assert.equal(results.length, 14);
+  assert.equal(results.length, 15);
   assert.deepEqual(failing(compliant()), []);
 });
 
@@ -46,9 +49,9 @@ test("the settings as found on 2026-12-12 fail exactly the unapplied requirement
   s.rulesets[0].rules.find((r) => r.type === "required_status_checks").parameters.required_status_checks.pop();
   s.rulesets[1] = { ...s.rulesets[1], bypass_actors: [{ actor_type: "RepositoryRole", actor_id: 5, bypass_mode: "always" }],
     conditions: { ref_name: { include: ["refs/tags/v*"], exclude: [] } }, rules: [...s.rulesets[1].rules, { type: "non_fast_forward" }] };
-  s.rulesets.pop();
+  s.rulesets.splice(2, 2); s.nextExists = false;
   s.environment = null; s.policies = { branch_policies: [] }; s.immutable = { enabled: false };
-  assert.deepEqual(failing(s).sort(), ["environment", "immutable", "main-checks", "main-last-push", "main-linear", "roles", "tags-production", "tags-rc"]);
+  assert.deepEqual(failing(s).sort(), ["environment", "immutable", "main-checks", "main-last-push", "main-linear", "next-branch", "roles", "tags-production", "tags-rc"]);
 });
 
 test("the production tag bypass must be exactly the release App", () => {

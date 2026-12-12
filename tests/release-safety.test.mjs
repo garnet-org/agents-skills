@@ -97,6 +97,32 @@ test("release candidates are built by default and published only when explicitly
   assert.doesNotMatch(read(".github/workflows/release-candidate.yml"), /environment: production/);
 });
 
+test("tag rulesets in RELEASING.md and both publishing paths are compatible", () => {
+  const doc = read("docs/RELEASING.md");
+  const bodies = [...doc.matchAll(/--input - <<'?EOF'?\n([\s\S]*?)\n *EOF/g)].map((m) => JSON.parse(m[1].replace("<APP_ID>", "4242")));
+  const tagSets = bodies.filter((b) => b.target === "tag");
+  assert.equal(tagSets.length, 2, "production and release-candidate tag rulesets");
+  // GitHub ruleset ref patterns use fnmatch-style globs; `*` does not cross `/`.
+  const glob = (pat) => new RegExp("^" + pat.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*") + "$");
+  const applies = (rs, ref) => rs.conditions.ref_name.include.some((p) => glob(p).test(ref)) && !rs.conditions.ref_name.exclude.some((p) => glob(p).test(ref));
+  const blocksCreation = (ref, actor) => tagSets.some((rs) => applies(rs, ref) && rs.rules.some((r) => r.type === "creation") &&
+    !rs.bypass_actors.some((b) => b.actor_type === actor.type && b.actor_id === actor.id));
+  const app = { type: "Integration", id: 4242 }, actionsToken = { type: "Integration", id: 15368 };
+  // Production: tag created at publish time by the release App token.
+  assert.equal(blocksCreation("refs/tags/v0.2.1", app), false, "the release App can create v0.2.1");
+  assert.equal(blocksCreation("refs/tags/v0.2.1", actionsToken), true, "GITHUB_TOKEN cannot create a production tag");
+  // Release candidates: created by GITHUB_TOKEN; excluded from the production ruleset, creation open in theirs.
+  assert.equal(blocksCreation("refs/tags/v0.2.1-rc.17", actionsToken), false, "release-candidate tags stay creatable by the workflow");
+  const rc = tagSets.find((rs) => applies(rs, "refs/tags/v0.2.1-rc.17"));
+  assert.deepEqual(rc.rules.map((r) => r.type).sort(), ["deletion", "update"]);
+  // The workflows use exactly those identities and tag shapes.
+  assert.match(release.publish, /gh release create "v\$VERSION"/);
+  assert.match(release.publish.slice(release.publish.indexOf("Create the tag")), /GH_TOKEN: \$\{\{ steps\.app-token\.outputs\.token \}\}/);
+  assert.match(candidate.publish, /TAG="v\$VERSION-rc\.\$RUN"/);
+  assert.match(candidate.publish, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+  assert.match(read(".github/workflows/release-candidate.yml"), /workflow_run:\n    workflows: \[Validate\]\n    types: \[completed\]\n    branches: \[next\]\n/);
+});
+
 test("relative links in distributed documentation resolve, including heading anchors", () => {
   const slug = (h) => h.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
   const anchorsOf = (file) => new Set([...read(file).matchAll(/^#{1,6} (.+)$/gm)].map((m) => slug(m[1])));

@@ -4,7 +4,7 @@ Production releases need a second person's approval. Release candidates are buil
 
 | | Release candidate | Production release |
 |---|---|---|
-| Trigger | Automatic: every `main` commit whose **Validate** run passes. Builds the archive as a workflow artifact; publishes a pre-release only if the repository variable `PUBLISH_RELEASE_CANDIDATES` is `true` | Manual: **Actions → Release (production) → Run workflow** on `main`, with the version |
+| Trigger | Automatic: every `next` commit whose **Validate** run passes. Builds the archive as a workflow artifact; publishes a pre-release only if the repository variable `PUBLISH_RELEASE_CANDIDATES` is `true` | Manual: **Actions → Release (production) → Run workflow** on `main`, with the version |
 | Workflow | [`release-candidate.yml`](https://github.com/garnet-org/agents-skills/blob/main/.github/workflows/release-candidate.yml) | [`release.yml`](https://github.com/garnet-org/agents-skills/blob/main/.github/workflows/release.yml) |
 | Approval | None | The `production` environment requires a reviewer who is **not** the person who started the run |
 | Tag | `v<version>-rc.<run>` (pre-release, never "latest") | `v<version>` |
@@ -54,17 +54,33 @@ GitHub creates a missing environment as soon as a job that names it runs, and th
 - The checks have been tested against sample API responses and live reads of existing environments, not in a real release run. If GitHub refuses a read, the run stops, which is the safe failure.
 - The App's installation scope ("only select repositories") is checked by an organization owner, not by the workflow. The workflow can confirm only that its own token reaches this repository alone.
 
-## Release-candidate channel (decision pending)
+## Release-candidate channel: `next`
 
-`release-candidate.yml` builds every green `main` commit but publishes nothing unless an administrator sets the repository variable `PUBLISH_RELEASE_CANDIDATES` to `true`. This is an interim default. The maintainers have not yet chosen where release candidates come from:
+Release candidates come from the `next` branch, the Beta channel, so `main` stays GA-only.
 
-| Option | What it means | Consequence |
-|---|---|---|
-| Build only (current default) | Archive and checksums kept as a 7-day workflow artifact; no tag, no pre-release | No public release candidates. Nothing fails at tag creation. |
-| Release candidates from `main` | Set the variable, and add the release-candidate tag ruleset (below) | Each `main` commit gets a public pre-release. It was installable from `main` already, so this exposes nothing new. |
-| Release candidates from a separate branch (for example `next`) | Change the workflow's `branches:` filter and run Validate on that branch | Beta builds stay off `main`, so direct installs never get them. Needs its own branch ruleset. |
+- `release-candidate.yml` runs only after **Validate** passes on a push to `next`. Until `next` exists, it never runs.
+- It builds the archive and checksums as a workflow artifact. It publishes a pre-release `v<version>-rc.<run>` only when the repository variable `PUBLISH_RELEASE_CANDIDATES` is `true`.
+- Release-candidate tags are created with `GITHUB_TOKEN`. The production tag ruleset excludes `v*-rc.*`, and the release-candidate ruleset blocks only update and deletion, so these tags are allowed. Production `v*` tags are allowed only for the release App.
+- Changes reach `next` by pull request, and reach `main` only through a reviewed pull request once GA criteria pass.
 
-None of these changes what installs from `main`. Claude Code, Codex and the Skills CLI read the default branch, so **a merge to `main` is the release for most users**, whatever the release-candidate setting.
+**Setup (organization owner, after the rulesets in "Required repository settings").**
+
+```sh
+gh api -X POST repos/$R/git/refs -f ref=refs/heads/next -f sha="$(gh api repos/$R/git/ref/heads/main --jq .object.sha)"
+gh api -X POST repos/$R/rulesets --input - <<'EOF'
+{"name":"next protection","target":"branch","enforcement":"active",
+ "conditions":{"ref_name":{"include":["refs/heads/next"],"exclude":[]}},
+ "rules":[{"type":"deletion"},{"type":"non_fast_forward"},
+  {"type":"pull_request","parameters":{"required_approving_review_count":1,"require_code_owner_review":true,"dismiss_stale_reviews_on_push":true,"require_last_push_approval":true,"required_review_thread_resolution":true,"allowed_merge_methods":["squash"]}},
+  {"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[
+   {"context":"Static validation (spec, manifests, safeguards, secrets, packaging)","integration_id":15368},
+   {"context":"Claude Code + Codex packaging (isolated install, discovery, MCP)","integration_id":15368}]}}],
+ "bypass_actors":[]}
+EOF
+gh variable set PUBLISH_RELEASE_CANDIDATES --repo $R --body true   # last, once the above is verified
+```
+
+To stop release candidates, delete the variable: `gh variable delete PUBLISH_RELEASE_CANDIDATES --repo $R`. Direct installs read `main`, so nothing on `next` reaches them.
 
 ## What a merge to `main` already does
 
@@ -166,7 +182,7 @@ Record every exception (a bypass restored, an App key rotated) with a reason. Th
 |---|---|---|
 | Independent production approval | `production` environment, required reviewers | Yes, for the release workflow |
 | No publication through an unconfigured environment | `check-release-environment.mjs` in Verify and Publish | Yes, at the time of each check. Tested against sample API responses only |
-| No release candidate published by default | `PUBLISH_RELEASE_CANDIDATES` must be `true` | Yes, until an administrator sets the variable |
+| No release candidate published by default | Runs only on `next`; `PUBLISH_RELEASE_CANDIDATES` must be `true` | Yes, until `next` exists and an administrator sets the variable |
 | No self-approval | `prevent_self_review` | Yes, for the person who triggered the run. If someone else re-runs the job, they become the triggering actor. |
 | No routine admin bypass | `can_admins_bypass: false`, plus no bypass on `main` | Yes, until an administrator changes the setting |
 | Exact commit and artifact binding | Workflow: `main` unchanged, `--target <sha>`, digest re-check, attestation, post-publish verification | Yes, inside the workflow |

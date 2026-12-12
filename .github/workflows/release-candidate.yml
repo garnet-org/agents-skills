@@ -1,19 +1,19 @@
 name: Release candidate
 
-# Every main commit that passes Validate is built into the release archive, with checksums, as a workflow
-# artifact. Nothing is published by default.
+# Every commit on the `next` branch (the Beta channel) that passes Validate is built into the release archive,
+# with checksums, as a workflow artifact. Nothing is published by default. `main` stays GA-only.
 #
 # Publishing a pre-release `v<version>-rc.<run>` (archive, checksums, provenance attestation) is off until a
 # repository administrator sets the repository variable PUBLISH_RELEASE_CANDIDATES to `true`. Do that only after
-# the release-candidate tag ruleset exists and the maintainers have chosen where release candidates come from
-# (`main` or a separate branch). See docs/RELEASING.md. Release candidates need no approval and are never
-# marked latest. Production releases use release.yml.
+# `next`, its branch ruleset and the release-candidate tag ruleset exist. See docs/RELEASING.md. Release
+# candidates need no approval, are never marked latest, and use `v*-rc.*` tags, which the production tag
+# ruleset excludes. Production releases use release.yml.
 
 on:
   workflow_run:
     workflows: [Validate]
     types: [completed]
-    branches: [main]
+    branches: [next]
 
 permissions:
   contents: read
@@ -91,5 +91,5 @@ jobs:
           TAG="v$VERSION-rc.$RUN"
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SHA" --prerelease --latest=false \
             --title "Garnet Runtime Review $TAG (release candidate)" \
-            --notes "Automated release candidate from main at $SHA. Not a production release; it has not had release approval." \
+            --notes "Automated release candidate from next at $SHA. Not a production release; it has not had release approval." \
             "dist/garnet-runtime-review-$VERSION.tar" dist/SHA256SUMS

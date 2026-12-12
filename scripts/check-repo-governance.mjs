@@ -63,6 +63,14 @@ export function evaluateGovernance(s, { appId } = {}) {
   add("tags-rc", "v*-rc.*: update and deletion blocked", rc?.enforcement === "active" && rule(rc, "update") && rule(rc, "deletion"),
     rc ? `rules ${rc.rules.map((r) => r.type).join(",")}` : "no v*-rc.* tag ruleset");
 
+  // next: the release-candidate (Beta) branch
+  const next = (s.rulesets ?? []).find((r) => r.target === "branch" && includes(r).includes("refs/heads/next"));
+  const nextPr = rule(next, "pull_request")?.parameters ?? {};
+  add("next-branch", "next branch protected: reviewed PRs, no force push or deletion, no bypass",
+    next?.enforcement === "active" && (next?.bypass_actors ?? []).length === 0 && nextPr.required_approving_review_count >= 1 &&
+      Boolean(rule(next, "non_fast_forward") && rule(next, "deletion")) && s.nextExists === true,
+    next ? `ruleset ${next.enforcement}; branch ${s.nextExists ? "exists" : "missing"}` : `no next ruleset; branch ${s.nextExists ? "exists" : "missing"}`);
+
   // immutable releases (enabled after the v0.2.0 note)
   add("immutable", "Immutable releases enabled", s.immutable?.enabled === true, `enabled ${s.immutable?.enabled}`);
 
@@ -100,6 +108,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     workflowPerms: api(`repos/${repo}/actions/permissions/workflow`, null),
     forkApproval: api(`repos/${repo}/actions/permissions/fork-pr-contributor-approval`, null),
     security: api(`repos/${repo}`).security_and_analysis,
+    nextExists: api(`repos/${repo}/git/ref/heads/next`, null) !== null,
   };
   const results = evaluateGovernance(snap, { appId });
   for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.id.padEnd(16)} ${r.requirement} — ${r.detail}`);
