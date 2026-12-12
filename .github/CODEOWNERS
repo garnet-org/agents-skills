@@ -1,3 +1,10 @@
-# Garnet maintainers own the entire repository. Pull requests to main need an approving review
-# from one of them (enforced by the main branch ruleset).
+# Garnet maintainers own the entire repository. Pull requests to main require an approving
+# review from a maintainer (enforced by the main branch ruleset).
 * @aleesikander @umar-sik @jadoonf
+
+# High-sensitivity distribution, workflow, and packaging surfaces.
+/.github/ @aleesikander @umar-sik @jadoonf
+/scripts/ @aleesikander @umar-sik @jadoonf
+/.claude-plugin/ @aleesikander @umar-sik @jadoonf
+/.codex-plugin/ @aleesikander @umar-sik @jadoonf
+/skills/ @aleesikander @umar-sik @jadoonf
