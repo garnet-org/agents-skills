@@ -4,7 +4,7 @@
 
 Official [Garnet](https://garnet.ai) skills for coding agents. This repository ships one skill, **Garnet Runtime Review**, for Claude Code and Codex.
 
-**v0.2.1** · Tested with Claude Code 2.1.339–2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1.
+**v0.2.1** · Tested with Claude Code 2.1.339–2.1.345, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1. See [maturity and tested versions](docs/MATURITY.md).
 
 ## Why
 
@@ -62,6 +62,18 @@ The [installation guide](docs/INSTALL.md) covers manual copies, updates and loca
 
 The agent decides whether to use the skill based on the task, your instructions and the model. To ask for it directly, use `/garnet-runtime-review:garnet-runtime-review` in Claude Code or `$garnet-runtime-review` in Codex.
 
+## Maturity
+
+Proposed classification, pending maintainer approval. The full matrix, tier rules and open gates are in [maturity and tested versions](docs/MATURITY.md).
+
+| Surface | Tier | Status |
+|---|---|---|
+| Claude Code plugin, Codex plugin, skill only | **GA** (target) | v0.2.1 in review. Open gates: approved and attested release, clean-room end-to-end tests. |
+| Devin, Cursor | **Beta** | Not yet available; `next` channel only, never `main`, until tested |
+| Hosted PR reviewers, custom harnesses, in-session recording | **Research Preview** | Notes or separate repositories; not supported integrations |
+
+Labels describe this repository's integrations, not marketplace approval.
+
 ## Permissions and data
 
 - **The skill** is Markdown instructions and is read-only. Reading evidence needs GitHub read access (`gh` or a GitHub MCP server).
@@ -77,7 +89,7 @@ The agent decides whether to use the skill based on the task, your instructions 
 - **Capture:** runtime capture can be partial, and a record without a comparable baseline cannot show that behaviour is unchanged.
 - **Detection:** Garnet evidence helps you investigate behaviour. It does not guarantee that malicious code is detected.
 - **Prompt injection:** the skill's safeguards against instructions hidden in PR text, logs or evidence reduce the risk but cannot eliminate it.
-- **Tested environments:** only the client versions listed above. Other agents and versions are untested.
+- **Tested environments:** only the client versions listed above and in [maturity and tested versions](docs/MATURITY.md). Other agents and versions are untested.
 
 ## Uninstall
 
