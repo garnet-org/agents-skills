@@ -5,15 +5,17 @@ This repository is a live distribution channel for Garnet Runtime Review skills 
 ## Scope & Two-Repo Boundary
 
 - **This repository (`garnet-org/agents-skills`)**: Read-only, hook-free Runtime Review consumption artifacts (skills, client plugin manifests, HTTP MCP configuration, and opt-in agent templates).
-- **Separate Research Preview repository (`garnet-org/garnet-session-receipt`)**: Executable in-session hooks and local VM recording workflows. Keeping executable hooks out of this repository preserves a clear read-only trust boundary for reviewers and marketplace audits.
+- **Executable in-session hooks and local VM recording** are out of scope here. If they ship, they ship from a separate repository (not yet public). Keeping executable hooks out of this repository preserves a clear read-only trust boundary for reviewers and marketplace audits.
 
 ## Maturity Tiers & Channels
+
+> **Proposed; pending maintainer decision (issue #9).** Release candidates come from `next`; see [RELEASING.md](RELEASING.md#release-candidate-channel-next).
 
 | Tier | Branch / Tags | Requirements |
 |---|---|---|
 | **GA** | `main` · `vX.Y.Z` | Hook-free, read-only, independent reviewer approval, Immutable Releases, `SHA256SUMS` + build provenance attestation, clean-room E2E from this repository. |
 | **Beta** | `next` · `vX.Y.Z-rc.N` | Tested in at least one clean-room repository with documented limits. Published only as GitHub Pre-releases; never merged to `main` until GA criteria pass. |
-| **Research Preview** | Separate preview repo or `docs/preview/` | Executable in-session tools live in `garnet-org/garnet-session-receipt`. Hosted PR-reviewer notes stay markdown-only. |
+| **Research Preview** | Separate preview repo or `docs/preview/` | Executable in-session tools live in a separate repository. Hosted PR-reviewer notes stay markdown-only. |
 
 ### Versioning & Release History
 
@@ -23,32 +25,22 @@ This repository is a live distribution channel for Garnet Runtime Review skills 
 
 ## GitHub Settings Checklist (Maintainer Runbook)
 
-Apply these repository settings in **Settings → General / Collaborators / Rules / Environments / Code security**:
+[RELEASING.md](RELEASING.md#required-repository-settings) is the single source for the release settings, with exact commands, order and rollback. Check them read-only at any time:
 
-1. **Repository Rename (pre-`v0.2.1` decision)**:
-   - Confirm the final repository slug before publishing `v0.2.1` or opening external marketplace listings (wrappers pin the repository URL directly). If renamed, verify GitHub redirect behavior and update canonical links across docs and manifests in the same wave.
-2. **Repository Roles & Least Privilege (Org Admin Policy)**:
-   - Align collaborator and team roles with organization admin policy: maintainers hold `Write` or `Maintain` rather than `Admin`; `Admin` stays restricted to organization administrators.
-   - Review outside collaborators and deploy keys; keep unused keys removed.
-3. **Branch Ruleset (`main`)**:
-   - Require pull requests before merging with at least 1 approving review and CODEOWNERS review.
-   - Enable **Dismiss stale pull request approvals when new commits are pushed** and **Require approval of the most recent reviewable push** (`require_last_push_approval`).
-   - Require status checks: `Static validation (spec, manifests, safeguards, secrets, packaging)`, `Claude Code + Codex packaging (isolated install, discovery, MCP)`, and CodeQL.
-   - Require linear history; block force pushes and branch deletion.
-4. **`production` Environment**:
-   - Add required reviewers from maintainers.
-   - Set `prevent_self_review: true` and `can_admins_bypass: false`.
-   - Restrict deployments to `main` only.
-5. **Split Tag Rulesets**:
-   - Stable tags (`v*`, excluding `v*-rc.*`): block creation, update, and deletion except for a dedicated organization-owned release GitHub App.
-   - Pre-release tags (`v*-rc.*`): block update and deletion.
-6. **Immutable Releases, Actions & Security Defaults**:
-   - After updating the `v0.2.0` release note, enable **Immutable Releases** in repository settings.
-   - Keep default `GITHUB_TOKEN` workflow permissions set to **Read repository contents and packages permissions** and disable Actions creating/approving pull requests.
-   - Require approval for workflows from first-time / outside fork contributors.
-   - Keep **Secret Scanning**, **Push Protection**, **Dependabot alerts**, and **Dependabot security updates** enabled.
-7. **Pre-release Branch (`next`)**:
-   - Create `next` for Beta/RC staging and move `release-candidate.yml` triggers there so `main` stays GA-only.
+```sh
+GITHUB_REPOSITORY=garnet-org/agents-skills node scripts/check-repo-governance.mjs --app-id <release App ID>
+```
+
+In summary:
+
+1. **Repository name:** decide before any external marketplace listing (issue #8), because listing wrappers pin the repository URL. If renamed, verify GitHub's redirects and update every canonical link in one change.
+2. **Release GitHub App:** organization-owned, Contents read and write only, installed on this repository only. Its key is stored only as a secret of the `production` environment. It is the only bypass actor on production tags.
+3. **`main` ruleset:** pull requests with 1 approving code-owner review; stale approvals dismissed; approval of the most recent push; both Validate checks and CodeQL required; linear history; no force pushes, deletion or bypass.
+4. **`production` environment:** required maintainer reviewers, `prevent_self_review: true`, `can_admins_bypass: false`, deployments from `main` only.
+5. **Tag rulesets:** `v*` excluding `v*-rc.*` blocks creation, update and deletion except for the release App. `v*-rc.*` blocks update and deletion.
+6. **Roles:** maintainers hold Write or Maintain; Admin stays with organization administrators. Reduce a direct Admin grant only after the first release has published through the App, so that someone can still tag if the App fails.
+7. **Immutable releases:** turn on after v0.2.1 is published and the v0.2.0 notes carry the superseded notice. Release notes stay editable afterwards.
+8. **Actions and security defaults:** default `GITHUB_TOKEN` read-only; Actions cannot create or approve pull requests; approval required for outside fork contributors; secret scanning, push protection, Dependabot alerts and security updates on.
 
 ## Dogfooding Garnet on CI
 
@@ -66,9 +58,10 @@ npm test
 node scripts/package.mjs
 ```
 
-After cutting a release via `release.yml`, verify the published archive and provenance:
+After a release is published by `release.yml`, verify the published archive and provenance:
 
 ```sh
-sha256sum -c SHA256SUMS
-gh attestation verify dist/*.tar.gz --repo garnet-org/agents-skills
+gh release download v<version> --repo garnet-org/agents-skills -D release
+(cd release && sha256sum -c SHA256SUMS)
+gh attestation verify release/garnet-runtime-review-<version>.tar --repo garnet-org/agents-skills
 ```
