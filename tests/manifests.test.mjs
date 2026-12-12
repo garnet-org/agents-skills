@@ -23,6 +23,11 @@ test("one version everywhere: SKILL.md metadata, plugin, marketplace entry, pack
   assert.match(read("CHANGELOG.md"), new RegExp(`^## \\[${v.replaceAll(".", "\\.")}\\]`, "m"));
 });
 
+test("the public compatibility record names the current version", () => {
+  const v = fm.metadata.version.value;
+  assert.match(read("docs/PROVENANCE.md"), new RegExp(`^Garnet Runtime Review v${v.replaceAll(".", "\\.")}, `, "m"));
+});
+
 test("plugin manifest: required name, kebab-case, no reserved prefix, no secrets, no placeholders", () => {
   assert.equal(plugin.name, "garnet-runtime-review");
   assert.match(plugin.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);

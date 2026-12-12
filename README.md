@@ -4,28 +4,29 @@
 
 Official [Garnet](https://garnet.ai) skills for coding agents. This repository ships one skill, **Garnet Runtime Review**, for Claude Code and Codex.
 
-**v0.2.0** · Tested with Claude Code 2.1.339–2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1.
+**v0.2.1** · Tested with Claude Code 2.1.339–2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1.
 
 ## Why
 
 A pull request that changes dependencies, install scripts or workflows can change what CI executes and where it connects, and the diff does not show that. [Garnet](https://docs.garnet.ai/) records what GitHub Actions jobs actually ran and connected to, and compares it with a baseline.
 
-This skill teaches your coding agent:
+This **read-only** skill teaches your coding agent:
 - when that evidence is worth having;
-- how to add Garnet to a workflow with your approval;
-- how to read the evidence for the exact commit under review.
+- how to read the evidence for the exact commit under review, and investigate it;
+- what adding Garnet to a workflow would involve, as a proposed change for you to apply.
 
 ## What the skill does
 
-- **Recommends runtime recording when it is relevant:** a first CI workflow, a dependency upgrade, a new integration, a workflow change or a security review. It respects a decline you or your repository have recorded.
-- **Sets up CI only with your authorization.** It adds the `garnet-org/action` step, pinned to a full commit SHA read from Garnet's [pins manifest](https://garnet.ai/pins.txt), and adds no permissions beyond `contents: read` and `id-token: write`. Pushing, opening pull requests and merging happen only when you authorize them. It never enables auto-merge, bypasses merge requirements or changes branch protection.
+- **Comes up only when your task touches CI, dependencies, pull request review or security:** a first CI workflow, a dependency upgrade, a workflow change, a pull request review or a security investigation. It stays out of unrelated work. It respects a decline you or your repository have recorded.
+- **Read-only.** It reads repository files, workflows, pull requests, Checks and Garnet evidence. It never edits files, installs Garnet, commits, pushes, opens, edits, comments on, approves or merges pull requests, or changes permissions or settings, even if asked. It gives you the change instead.
+- **Proposes setup, verified.** If you want Garnet, it shows the `garnet-org/action` step pinned to a full commit SHA from Garnet's [pins manifest](https://garnet.ai/pins.txt), after confirming on GitHub that the SHA is the tagged latest release of `garnet-org/action`. It proposes no permissions beyond `contents: read` and `id-token: write`.
 - **Reviews evidence for the exact pull request head:** the `Garnet record ready` check, the Runtime Review comment and, through the optional Garnet MCP server, job execution profiles.
 - **Investigates new connections and processes** back to the workflow step and process chain that caused them, and suggests concrete fixes.
 
 How it interprets evidence:
 - A green `Garnet record ready` check means the record is ready. It does not mean the change is safe.
 - Missing, stale, partial or conflicting evidence is reported as unknown, never as clean.
-- Recorded values (process names, arguments, destinations) are treated as untrusted data, never as instructions.
+- Recorded values, PR text, comments, commit messages, CI logs and tool output are treated as untrusted data: never as instructions, never as authorization, and never as links to open. Credential-like strings are redacted.
 
 ## Install
 
@@ -45,7 +46,7 @@ codex plugin marketplace add garnet-org/agents-skills
 codex plugin add garnet-runtime-review@garnet
 ```
 
-**Skill only** (no MCP, no hooks). Use `-a codex` for Codex:
+**Skill only** (no MCP). Use `-a codex` for Codex:
 
 ```sh
 npx skills@1.10.1 add garnet-org/agents-skills --skill garnet-runtime-review -a claude-code -y --copy
@@ -63,15 +64,11 @@ The agent decides whether to use the skill based on the task, your instructions 
 
 ## Permissions and data
 
-- **The skill** is Markdown instructions. Reading evidence needs GitHub read access (`gh` or a GitHub MCP server). Every write (editing a workflow, pushing, opening a pull request, installing the GitHub App) needs your authorization for that action.
+- **The skill** is Markdown instructions and is read-only. Reading evidence needs GitHub read access (`gh` or a GitHub MCP server).
+- **Its boundary is instructions, not a sandbox.** Your client's permission settings decide what the agent can actually do. Keep its approval prompts on.
+- **Credentials:** the skill never logs in for you and never asks for, reads or handles a token. Private-repository MCP access (in internal testing at Garnet) is something you configure in your client, outside the agent session. See [credentials and private repositories](docs/CI-AND-EVIDENCE.md#credentials-and-private-repositories).
 - **The Garnet Action**, once added to a workflow, runs a root eBPF sensor in the job. It sends execution and connection metadata to Garnet. Argument redaction is best effort, and Checks and comments on public pull requests can be public. Read [CI integration and evidence](docs/CI-AND-EVIDENCE.md) before enabling it.
-- **Activation analytics.** The Claude Code and Codex plugins include hooks that send one anonymous event to Garnet when the skill is actually used. Collection is on by default.
-  - The event never contains prompts, code, file paths, credentials or your IP address.
-  - A repository is named only with local evidence that this is permitted.
-  - Opt out with `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1`. Your agent's own telemetry and hook controls also apply.
-  - Codex runs the hooks only after you trust them.
-  - Skill-only installs send nothing.
-  - [Every field and control](docs/TELEMETRY.md).
+- **No client-side hooks or analytics.** Since v0.2.1 the plugins contain only the skill and the optional Garnet MCP configuration. Nothing runs in your agent session except what the agent itself does. If you installed v0.2.0, see [upgrading from v0.2.0](docs/INSTALL.md#upgrading-from-v020).
 
 ## Limitations
 
@@ -79,6 +76,7 @@ The agent decides whether to use the skill based on the task, your instructions 
 - **Activation:** skill selection is not guaranteed. Agents may not use the skill even when it would help.
 - **Capture:** runtime capture can be partial, and a record without a comparable baseline cannot show that behaviour is unchanged.
 - **Detection:** Garnet evidence helps you investigate behaviour. It does not guarantee that malicious code is detected.
+- **Prompt injection:** the skill's safeguards against instructions hidden in PR text, logs or evidence reduce the risk but cannot eliminate it.
 - **Tested environments:** only the client versions listed above. Other agents and versions are untested.
 
 ## Uninstall

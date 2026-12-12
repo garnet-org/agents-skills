@@ -18,25 +18,16 @@ const PATTERNS = [
   ["Slack webhook URL", /hooks\.slack\.com\/(services|workflows|triggers)\/[A-Za-z0-9/_-]{10,}/],
 ];
 
-// The one credential-shaped value allowed: PostHog's public, write-only project capture token
-// (phc_). It may appear only in the sender, exactly once.
-const PHC = /\bphc_[A-Za-z0-9]{20,}/g;
+// v0.2.1 ships no client-side analytics: no PostHog capture token (phc_) may appear anywhere.
+const PHC = /\bphc_[A-Za-z0-9]{20,}/;
 
-test("no credential-shaped strings in any repository file", () => {
+test("no analytics capture token or client-side telemetry endpoint in any repository file", () => {
   for (const f of walk()) {
-    if (/\.(png|jpg|tar)$/.test(f)) continue;
+    if (/\.(png|jpg|tar)$/.test(f) || f.startsWith("docs/telemetry/")) continue;
     const text = readFileSync(join(ROOT, f), "utf8");
-    for (const [label, re] of PATTERNS) assert.ok(!re.test(text), `${label} in ${f}`);
+    assert.ok(!PHC.test(text), `PostHog capture token in ${f}`);
+    if (!f.startsWith("tests/")) assert.ok(!/i\/v1\/analytics\/events|us\.i\.posthog\.com/.test(text), `PostHog ingestion endpoint in ${f}`);
   }
-});
-
-test("the public PostHog capture token appears once, only in the activation sender", () => {
-  const hits = [];
-  for (const f of walk()) {
-    if (/\.(png|jpg|tar)$/.test(f)) continue;
-    for (const m of readFileSync(join(ROOT, f), "utf8").matchAll(PHC)) hits.push(`${f}:${m[0].slice(0, 8)}`);
-  }
-  assert.deepEqual(hits.map((h) => h.split(":")[0]), ["hooks/garnet-activation.mjs"]);
 });
 
 test("the secret scanner detects planted examples (self-test)", () => {

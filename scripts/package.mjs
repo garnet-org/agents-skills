@@ -14,8 +14,7 @@ export const PAYLOAD = [
   ".claude-plugin/marketplace.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json",
   ".mcp.json", "assets/logo-readme.svg", "assets/plugin-icon.png", "README.md", "CHANGELOG.md",
   "SECURITY.md", "CONTRIBUTING.md", "SUPPORT.md", "CODE_OF_CONDUCT.md", "docs/PROVENANCE.md", "docs/INSTALL.md", "docs/CI-AND-EVIDENCE.md",
-  "docs/TROUBLESHOOTING.md", "docs/RELEASE-NOTES.md", "docs/TELEMETRY.md",
-  "hooks/hooks.json", "hooks/garnet-activation.mjs",
+  "docs/TROUBLESHOOTING.md", "docs/RELEASE-NOTES.md", "docs/RELEASING.md",
   ...["SKILL.md", "references/setup.md", "references/evidence.md", "references/investigate.md",
     "references/deliver.md"].map((file) => `skills/garnet-runtime-review/${file}`),
 ];

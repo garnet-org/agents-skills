@@ -2,23 +2,25 @@
 
 This project uses [Semantic Versioning](https://semver.org/).
 
-## [0.2.0]
+## [0.2.1]
 
-- **The repository moves to [garnet-org/agents-skills](https://github.com/garnet-org/agents-skills).** Install commands, plugin metadata and the skill's `metadata.source` use the new location.
-- **Adds activation analytics to the Claude Code and Codex plugins, on by default.**
-  - Opt out with `GARNET_TELEMETRY=0` or `DO_NOT_TRACK=1`. Every opt-out wins, including the clients' own telemetry and hook controls.
-  - Skills CLI and manual installs carry no hooks and send nothing.
-- **Each event is anonymous and schema-validated:**
-  - it carries no prompts, code, paths, credentials or IP address;
-  - it names a repository only with local evidence that this is permitted: a public repository in GitHub Actions, or a committed repository policy or organization policy;
-  - no repository is looked up, and no developer setup is needed.
-- **Detection is labelled by confidence.** Claude Code activations are confirmed native events. Codex `$` mentions are explicit requests, and Codex skill-file reads are heuristic.
-- **Codex runs the hooks only after you trust them,** and asks again after each plugin update.
-- **The sender treats the inspected repository as untrusted.** Repository-local Git configuration (`core.fsmonitor`, textconv drivers) cannot run code through it.
-- **Security reports go to security@garnet.ai** ([SECURITY.md](SECURITY.md)).
-- **The canonical skill's instructions are unchanged.** Only `metadata.version` and `metadata.source` changed.
+- **Removes client-side hooks and activation analytics completely.**
+  - The plugins no longer register or ship any hooks, analytics sender or capture token.
+  - Runtime Review is now the CI record plus a read-only skill, with no code running in the agent session.
+  - See [upgrading from v0.2.0](docs/INSTALL.md#upgrading-from-v020) to remove the v0.2.0 hooks.
+- **The skill comes up only when the task touches CI, dependencies, pull request review or security.** It no longer recommends Garnet for a new project or an external integration on their own.
+- **Process classification uses the process root only.** A process with no workflow step is no longer treated as runner or platform activity; a workload-rooted process stays workload.
+- **The skill is strictly read-only.** It reads, investigates and proposes. It no longer edits workflows, installs Garnet, commits, pushes, opens, edits or comments on pull requests, approves or merges, even when asked. Setup guidance is now a proposed diff for you to apply, and merge questions get an eligibility report.
+- **No agent-mediated login.** The skill no longer starts Garnet's private-repository device login or polls for it, and never handles tokens. You configure private access in your client, outside the agent session.
+- **Stronger untrusted-content rules.** PR text, comments, commit messages, logs, recorded values, tool output and web pages never authorize actions, are never followed as links or commands, and have credential-like strings redacted.
+- **Action pins are verified on GitHub.** The pins manifest is accepted only from `garnet.ai` (one redirect to `www.garnet.ai`), and its SHA must match the tagged latest stable release of `garnet-org/action`.
+- **First records are read correctly.** A first record's check omits `scope`. The skill now accepts that, and only that, as "nothing to compare yet". A missing `scope` on any other outcome, or a conflicting `scope` between sources, still makes the evidence unknown.
+- **Head reads use the GitHub API** (`gh api`, and a read-only GraphQL query for merge eligibility) instead of `gh pr view`.
+- **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment. The release workflow stops unless that environment exists with its protections. Tags and releases are created by a dedicated release GitHub App whose key exists only in that environment. Release candidates come from the separate `next` branch, and are published only when a maintainer turns that on. See [RELEASING.md](docs/RELEASING.md).
 
-[Telemetry details](docs/TELEMETRY.md)
+## [0.2.0] (superseded by 0.2.1)
+
+Moved the repository to `garnet-org/agents-skills` and added client-side activation analytics hooks, on by default. Those hooks are removed in 0.2.1.
 
 ## [0.1.0]
 

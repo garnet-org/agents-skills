@@ -6,8 +6,8 @@
     {
       "name": "garnet-runtime-review",
       "source": "./",
-      "description": "Runtime verification for GitHub Actions CI: plan and install Garnet with your authorization, then read, investigate and report what pull request jobs actually executed and connected to.",
-      "version": "0.2.0",
+      "description": "Read-only runtime review for GitHub Actions CI: reads what pull request jobs actually executed and connected to, as recorded by Garnet, investigates it, and proposes fixes and setup steps for you to apply.",
+      "version": "0.2.1",
       "category": "development",
       "tags": ["ci", "github-actions", "runtime-review"]
     }
