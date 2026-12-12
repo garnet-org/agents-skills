@@ -35,7 +35,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let env, policies;
   try {
     env = api(`repos/${repo}/environments/${name}`);
-    policies = api(`repos/${repo}/environments/${name}/deployment-branch-policies`);
+    // The branch-policy list exists only when the environment uses custom branch policies.
+    policies = env.deployment_branch_policy?.custom_branch_policies === true
+      ? api(`repos/${repo}/environments/${name}/deployment-branch-policies`)
+      : { branch_policies: [] };
   } catch {
     console.error(`::error::cannot read environment "${name}". It may not exist. Configure it as docs/RELEASING.md describes before releasing.`);
     process.exit(1);

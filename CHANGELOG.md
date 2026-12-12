@@ -16,7 +16,7 @@ This project uses [Semantic Versioning](https://semver.org/).
 - **Action pins are verified on GitHub.** The pins manifest is accepted only from `garnet.ai` (one redirect to `www.garnet.ai`), and its SHA must match the tagged latest stable release of `garnet-org/action`.
 - **First records are read correctly.** A first record's check omits `scope`. The skill now accepts that, and only that, as "nothing to compare yet". A missing `scope` on any other outcome, or a conflicting `scope` between sources, still makes the evidence unknown.
 - **Head reads use the GitHub API** (`gh api`, and a read-only GraphQL query for merge eligibility) instead of `gh pr view`.
-- **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment. The release workflow stops unless that environment exists with its protections. Release candidates are built from `main` but not published unless a maintainer turns that on. See [RELEASING.md](docs/RELEASING.md).
+- **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment. The release workflow stops unless that environment exists with its protections. Tags and releases are created by a dedicated release GitHub App whose key exists only in that environment. Release candidates are built from `main` but not published unless a maintainer turns that on. See [RELEASING.md](docs/RELEASING.md).
 
 ## [0.2.0] (superseded by 0.2.1)
 

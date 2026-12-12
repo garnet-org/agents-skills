@@ -65,6 +65,27 @@ test("production release: both jobs check the environment before building or wri
   assert.match(publish, /needs: verify/);
 });
 
+test("production release: only the release App, minted inside the approved job, can publish", () => {
+  const { verify, publish } = release;
+  assert.match(publish, /\n    permissions:\n      contents: read\n/, "GITHUB_TOKEN only reads contents in the publish job");
+  assert.doesNotMatch(publish, /^\s+contents: write/m, "GITHUB_TOKEN never gets contents: write in the publish job");
+  assert.doesNotMatch(verify, /RELEASE_APP|create-github-app-token/, "no release credential before approval");
+  const order = ["check-release-environment.mjs", "Require the release App credentials", "create-github-app-token@", "Confirm the App token is limited",
+    "download-artifact", "attest-build-provenance", "gh release create"].map((m) => publish.indexOf(m));
+  assert.ok(order.every((i) => i > 0), JSON.stringify(order));
+  assert.deepEqual([...order].sort((x, y) => x - y), order, "credential checks, then token, then publication");
+  assert.match(publish, /actions\/create-github-app-token@[0-9a-f]{40} # v\d/, "pinned by full SHA");
+  const mint = publish.slice(publish.indexOf("create-github-app-token@"), publish.indexOf("Confirm the App token"));
+  assert.deepEqual([...mint.matchAll(/permission-([a-z-]+):/g)].map((m) => m[1]), ["contents"], "the token asks for contents only");
+  assert.match(mint, /client-id: \$\{\{ vars\.RELEASE_APP_CLIENT_ID \}\}/);
+  assert.match(mint, /private-key: \$\{\{ secrets\.RELEASE_APP_PRIVATE_KEY \}\}/);
+  assert.doesNotMatch(mint, /skip-token-revoke/, "the token is revoked when the job ends");
+  const create = publish.slice(publish.indexOf("Create the tag and release"));
+  assert.match(create, /GH_TOKEN: \$\{\{ steps\.app-token\.outputs\.token \}\}/);
+  assert.match(publish, /\[ -n "\$CLIENT_ID" \] \|\| \{ echo "::error::/);
+  assert.match(publish, /\[ "\$HAS_KEY" = "true" \] \|\| \{ echo "::error::/);
+});
+
 test("release candidates are built by default and published only when explicitly enabled", () => {
   const { build, publish } = candidate;
   assert.ok(build && publish);

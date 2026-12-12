@@ -6,6 +6,11 @@ name: Release (production)
 # Fail closed: GitHub creates a missing environment, with no protection rules, when a job names it. So both
 # jobs first check that `production` exists with required reviewers, no self-review, no admin bypass and
 # main-only deployments (scripts/check-release-environment.mjs). If it does not, nothing is built or published.
+#
+# The tag and release are created with a short-lived token for the dedicated release GitHub App, minted only
+# inside the approved `production` job from that environment's own variable and secret. GITHUB_TOKEN never has
+# contents: write here, and only the App may create production `v*` tags (tag ruleset). Without the App
+# credentials, the publish job stops before attesting or publishing.
 
 on:
   workflow_dispatch:
@@ -93,7 +98,7 @@ jobs:
     timeout-minutes: 15
     environment: production
     permissions:
-      contents: write
+      contents: read
       id-token: write
       attestations: write
       actions: read
@@ -109,6 +114,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/check-release-environment.mjs production
+      - name: Require the release App credentials (environment-only)
+        env:
+          CLIENT_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          HAS_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY != '' }}
+        run: |
+          set -euo pipefail
+          [ -n "$CLIENT_ID" ] || { echo "::error::production variable RELEASE_APP_CLIENT_ID is not set"; exit 1; }
+          [ "$HAS_KEY" = "true" ] || { echo "::error::production secret RELEASE_APP_PRIVATE_KEY is not set"; exit 1; }
+      - name: Mint a release App token for this repository only
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Confirm the App token is limited to this repository
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          set -euo pipefail
+          repos="$(gh api installation/repositories --jq '[.repositories[].full_name] | join(",")')"
+          [ "$repos" = "$GITHUB_REPOSITORY" ] || { echo "::error::release App token must reach only $GITHUB_REPOSITORY (found: $repos)"; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-${{ inputs.version }}
@@ -123,9 +150,9 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: dist/garnet-runtime-review-${{ inputs.version }}.tar
-      - name: Create the tag and release at the verified commit
+      - name: Create the tag and release at the verified commit (as the release App)
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION: ${{ inputs.version }}
           SHA: ${{ needs.verify.outputs.sha }}
         run: |

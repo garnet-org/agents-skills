@@ -42,17 +42,17 @@ GitHub creates a missing environment as soon as a job that names it runs, and th
 - In **Verify**: if it fails, nothing is built and the publish job never starts.
 - As the **first step of Publish**: if `production` was created on the fly, the job starts without approval, and the check stops it before the archive download, attestation or release steps.
 
+**Publishing credential.**
+- The publish job's `GITHUB_TOKEN` can only read contents.
+- The tag and release are created with a token for the dedicated **release GitHub App**, minted by `actions/create-github-app-token` inside the approved job. The client ID comes from the `production` variable `RELEASE_APP_CLIENT_ID`; the private key from the `production` secret `RELEASE_APP_PRIVATE_KEY`.
+- Environment secrets reach only jobs that run in that environment, after its protection rules pass. An environment GitHub creates on the fly has no secrets. So no publishing credential exists outside an approved run, and the job stops with an error if the variable or secret is missing.
+- The token is limited to this repository and to `contents: write`. It expires after one hour and is revoked when the job ends.
+- Only the App may create production `v*` tags (tag ruleset below).
+
 **Limits.**
-- The publish job's `GITHUB_TOKEN` (with `contents: write`) is still issued to that job. The check stops the job before any step uses it, but it cannot withhold the token.
 - An administrator can change the settings after the check. The organization audit log records such changes.
-- The check has been tested against sample API responses, not yet in a real workflow run. If GitHub refuses the read, the run stops, which is the safe failure.
-
-**Stronger option (needs the release GitHub App; see "Tag bypass actor"):**
-- Store the App's private key as a secret of the `production` environment only.
-- Have the publish job mint its token with `actions/create-github-app-token` and drop `contents: write` from `GITHUB_TOKEN`.
-- Make the App the only bypass actor on production tags.
-
-An environment GitHub creates on the fly has no secrets, so no publishing credential would exist outside the approved environment. Until the App exists, the current `release tags` ruleset also stops `GITHUB_TOKEN` from creating any `v*` tag, so production publishing from the workflow cannot happen yet.
+- The checks have been tested against sample API responses and live reads of existing environments, not in a real release run. If GitHub refuses a read, the run stops, which is the safe failure.
+- The App's installation scope ("only select repositories") is checked by an organization owner, not by the workflow. The workflow can confirm only that its own token reaches this repository alone.
 
 ## Release-candidate channel (decision pending)
 
@@ -72,41 +72,93 @@ Claude Code and Codex marketplaces and the Skills CLI install from the default b
 
 ## Required repository settings
 
-A repository administrator applies these once, after the pull request that adds the workflows is approved and merged. Until then, the production workflow stops at its environment check. Release candidates are only built, because publishing them is off by default. The existing `release tags` ruleset also lets only administrators create `v*` tags.
+An organization owner applies these after the pull request that adds the workflows is approved and merged, in this order. Until then:
+- the production workflow stops at its environment and credential checks;
+- release candidates are only built;
+- the existing `release tags` ruleset lets only administrators create `v*` tags.
 
-1. **Environment `production`** (Settings → Environments):
+Check the result at any time, read-only:
+
+```sh
+GITHUB_REPOSITORY=garnet-org/agents-skills node scripts/check-repo-governance.mjs --app-id <APP_ID>
+```
+
+Save the current state first, for rollback:
+
+```sh
+R=garnet-org/agents-skills
+for id in $(gh api repos/$R/rulesets --jq '.[].id'); do gh api repos/$R/rulesets/$id > ruleset-$id.backup.json; done
+```
+
+1. **Release GitHub App** (organization owner; Organization settings → Developer settings → GitHub Apps → New GitHub App):
+   - Name, for example `garnet-agents-skills-release`. Homepage `https://github.com/garnet-org/agents-skills`.
+   - Webhook: off. Callback, setup URL and device flow: none.
+   - Repository permissions: **Contents: Read and write**. Metadata: read (mandatory). Nothing else, and no organization or account permissions.
+   - "Where can this GitHub App be installed?": **Only on this account**.
+   - Install it on `garnet-org` with **Only select repositories → `agents-skills`**. Verify with `gh api orgs/garnet-org/installations --jq '.installations[] | select(.app_slug=="<slug>") | .repository_selection'` (expect `selected`).
+   - Note the **App ID** (for the ruleset) and the **Client ID**. Generate one private key. Store it only as the environment secret below, then delete the local copy.
+2. **Environment `production`** (Settings → Environments):
    - Required reviewers: the maintainers in `CODEOWNERS`.
    - **Prevent self-review:** on. The person who started the run cannot approve it.
    - **Allow administrators to bypass:** off.
    - Deployment branches: the named branch `main`. A custom policy is used rather than "protected branches", because `main` is protected by a ruleset.
+   - Environment variable `RELEASE_APP_CLIENT_ID` and environment secret `RELEASE_APP_PRIVATE_KEY`. Never as repository or organization secrets.
 
    ```sh
-   gh api -X PUT repos/garnet-org/agents-skills/environments/production --input - <<'EOF'
+   gh api -X PUT repos/$R/environments/production --input - <<'EOF'
    {"prevent_self_review": true, "can_admins_bypass": false,
     "reviewers": [{"type":"User","id":113007230},{"type":"User","id":8040424},{"type":"User","id":3413596}],
     "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
    EOF
-   gh api -X POST repos/garnet-org/agents-skills/environments/production/deployment-branch-policies \
-     -f name=main -f type=branch
+   gh api -X POST repos/$R/environments/production/deployment-branch-policies -f name=main -f type=branch
+   gh variable set RELEASE_APP_CLIENT_ID --env production --repo $R --body "<CLIENT_ID>"
+   gh secret set RELEASE_APP_PRIVATE_KEY --env production --repo $R < release-app.private-key.pem
    ```
-2. **Tag rulesets** (Settings → Rules). Edit the existing `release tags` ruleset rather than adding a second one:
-   - **Production tags:** include `refs/tags/v*` and exclude `refs/tags/v*-rc.*`. Block creation, update and deletion. Replace the administrator bypass with a single bypass actor (see "Tag bypass actor" below).
-   - **Release-candidate tags:** a new ruleset that includes `refs/tags/v*-rc.*` and blocks update and deletion. Creation stays open so the release-candidate workflow can tag.
-3. **`main` ruleset:** keep pull requests with 1 approval, code-owner review, both Validate checks, no force push or deletion, and no bypass. Turn on **require approval of the most recent push**, so the approver is never the last person who pushed.
-4. **Immutable releases** (Settings → General → Releases): on. This applies to releases published afterwards: their assets cannot be added, replaced or deleted, and their tag cannot be moved or deleted while the release exists. v0.2.0 was published before this and stays mutable.
+3. **Tag rulesets** (Settings → Rules). Replace the administrator bypass with the App, and split release-candidate tags out:
 
-### Tag bypass actor
+   ```sh
+   gh api -X PUT repos/$R/rulesets/29187473 --input - <<EOF
+   {"name":"release tags","target":"tag","enforcement":"active",
+    "conditions":{"ref_name":{"include":["refs/tags/v*"],"exclude":["refs/tags/v*-rc.*"]}},
+    "rules":[{"type":"creation"},{"type":"update"},{"type":"deletion"},{"type":"non_fast_forward"}],
+    "bypass_actors":[{"actor_id":<APP_ID>,"actor_type":"Integration","bypass_mode":"always"}]}
+   EOF
+   gh api -X POST repos/$R/rulesets --input - <<'EOF'
+   {"name":"release-candidate tags","target":"tag","enforcement":"active",
+    "conditions":{"ref_name":{"include":["refs/tags/v*-rc.*"],"exclude":[]}},
+    "rules":[{"type":"update"},{"type":"deletion"}],"bypass_actors":[]}
+   EOF
+   ```
+4. **`main` ruleset** (`main protection`): keep pull requests with 1 approval, code-owner review, dismissal of stale approvals, squash only, both Validate checks, and no force push, deletion or bypass. Add:
+   - **require approval of the most recent push**;
+   - **CodeQL** as a required check;
+   - **linear history**.
 
-Rulesets cannot limit a bypass to one workflow or one environment. Choose one of these:
+   ```sh
+   gh api repos/$R/rulesets/29187466 | node -e '
+     const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
+     const pr = r.rules.find((x) => x.type === "pull_request"); pr.parameters.require_last_push_approval = true;
+     const sc = r.rules.find((x) => x.type === "required_status_checks").parameters.required_status_checks;
+     if (!sc.some((c) => c.context === "CodeQL")) sc.push({ context: "CodeQL", integration_id: 57789 });
+     if (!r.rules.some((x) => x.type === "required_linear_history")) r.rules.push({ type: "required_linear_history" });
+     const { name, target, enforcement, conditions, rules, bypass_actors } = r;
+     process.stdout.write(JSON.stringify({ name, target, enforcement, conditions, rules, bypass_actors }));' \
+   | gh api -X PUT repos/$R/rulesets/29187466 --input -
+   ```
+5. **Roles.** Administrator access is for organization administrators. Other maintainers hold Write or Maintain. Change a direct Admin grant only **after** the first release has published through the App, so that someone can still tag if the App fails: `gh api -X PUT repos/$R/collaborators/<login> -f permission=maintain`.
+6. **Immutable releases:** turn on after v0.2.1 is published and v0.2.0's notes carry the superseded notice: `gh api -X PUT repos/$R/immutable-releases`. They apply to releases published afterwards: their assets cannot be added, replaced or deleted, and their tag cannot be moved or deleted while the release exists. v0.2.0 was published before this and stays mutable. Release notes stay editable.
 
-- **Recommended: a dedicated release GitHub App.**
-  - Its private key is stored as a secret of the `production` environment only. That makes it available only to jobs on `main` that a second person has approved.
-  - The app is the only bypass actor on production tags.
-  - The publish job mints the app's token with `actions/create-github-app-token` and passes it to `gh release create`.
-  - The organization owner must create the app, so it is not part of this change.
-- **Interim: the GitHub Actions integration** (actor ID 15368).
-  - Any workflow's `GITHUB_TOKEN` can then create production tags. That includes a workflow pushed to **any branch** by anyone with write access, which runs without review or approval.
-  - Use this only until the app exists, and treat production tags as approved only when the release run shows the environment approval.
+**Rollback.**
+
+| Change | How to undo |
+|---|---|
+| Rulesets | `gh api -X PUT repos/$R/rulesets/<id> --input ruleset-<id>.backup.json`. Delete the release-candidate ruleset with `gh api -X DELETE repos/$R/rulesets/<id>`. |
+| Environment | Edit or `gh api -X DELETE repos/$R/environments/production`. Deleting it also deletes its secrets and fails any waiting job. |
+| App credential | Delete the private key in the App's settings, and `gh secret delete RELEASE_APP_PRIVATE_KEY --env production`. Suspend or uninstall the App to stop all its tokens. |
+| Roles | `gh api -X PUT repos/$R/collaborators/<login> -f permission=admin` (organization owner) |
+| Immutable releases | `gh api -X DELETE repos/$R/immutable-releases`. Releases published while it was on stay immutable. |
+
+Record every exception (a bypass restored, an App key rotated) with a reason. The organization audit log shows who changed what.
 
 ## Verified against GitHub, and what remains possible
 
@@ -119,7 +171,7 @@ Rulesets cannot limit a bypass to one workflow or one environment. Choose one of
 | No routine admin bypass | `can_admins_bypass: false`, plus no bypass on `main` | Yes, until an administrator changes the setting |
 | Exact commit and artifact binding | Workflow: `main` unchanged, `--target <sha>`, digest re-check, attestation, post-publish verification | Yes, inside the workflow |
 | Required CI | Workflow queries both Validate check runs from `github-actions` on the exact SHA; the `main` ruleset requires them for merge | Yes |
-| Production tag creation | Tag ruleset | Only as strong as the bypass actor (see above) |
+| Production tag creation | Tag ruleset; only the release App may bypass; its key exists only in `production` | Yes, once the ruleset and App are configured |
 | Immutable production releases | Immutable releases setting | Yes, for releases created after it is turned on |
 | RC separated from production | Separate workflows; `-rc.` tags excluded from production; `--prerelease --latest=false` | Yes, by design |
 
@@ -136,6 +188,5 @@ These remain possible, and the settings above do not prevent them:
 - **Administrators** can change rulesets, environments and repository settings, or turn immutable releases off unless the organization enforces it. They can then tag or publish by hand.
   - These changes are recorded in the organization audit log.
   - Treat any such change as an exception that needs a written reason.
-- **Interim bypass:** with the GitHub Actions bypass, a workflow on any branch can create a production tag.
 
 Configuring these settings supports change-management and supply-chain controls. It does not by itself establish compliance with any framework.
