@@ -150,3 +150,11 @@ test("process-root classification: no workflow step is not evidence of runner or
   assert.match(inv, /even when no step is attached/);
   assert.match(inv, /If the root cannot be established, classify the row as evidence-limited/);
 });
+
+test("Devin compatibility: head lookup avoids gh pr view and first records allow omitted scope", () => {
+  const ev = files["skills/garnet-runtime-review/references/evidence.md"];
+  const skill = files["skills/garnet-runtime-review/SKILL.md"];
+  assert.doesNotMatch(ev, /gh pr view\b/, "use GitHub PR tools or gh api so shell guards do not block head lookup");
+  assert.match(ev, /`scope` is required unless `outcome == "first"`/);
+  assert.match(skill, /installs no hooks and does not record inside the agent's own session/i);
+});

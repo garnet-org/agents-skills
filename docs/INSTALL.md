@@ -18,6 +18,8 @@ codex plugin add garnet-runtime-review@garnet
 
 Check Claude Code with `claude plugin details garnet-runtime-review@garnet`. Check the installed entry with `codex plugin list`. The marketplace and plugin manifests carry the version. Open a new session in your own project after installing or updating. [Claude Code plugins](https://code.claude.com/docs/en/discover-plugins) · [Codex plugins](https://developers.openai.com/plugins/build/plugins)
 
+For **Devin**, install from **Customize → Plugins → Add plugin → From repository** (`garnet-org/agents-skills`), or locally with `devin plugins install --local "$PWD"`. Start a new session to load the skill and the `https://api.garnet.ai/api/v2/mcp` MCP server.
+
 | Client | Refresh and update | Remove |
 | --- | --- | --- |
 | Claude Code | `claude plugin marketplace update garnet`, then `claude plugin update garnet-runtime-review@garnet` | `claude plugin uninstall garnet-runtime-review@garnet`, then `claude plugin marketplace remove garnet` |

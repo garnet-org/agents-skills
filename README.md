@@ -2,7 +2,7 @@
 
 <img src="assets/logo-readme.svg" width="96" alt="Garnet">
 
-Official [Garnet](https://garnet.ai) skills for coding agents. This repository ships one skill, **Garnet Runtime Review**, for Claude Code and Codex.
+Official [Garnet](https://garnet.ai) skills for coding agents. This repository ships one skill, **Garnet Runtime Review**, for Claude Code, Codex, and Devin.
 
 **v0.2.1** · Tested with Claude Code 2.1.339–2.1.341, Codex CLI 0.173.0 and 0.175.0, and Skills CLI 1.10.1.
 
@@ -45,6 +45,10 @@ claude plugin install garnet-runtime-review@garnet
 codex plugin marketplace add garnet-org/agents-skills
 codex plugin add garnet-runtime-review@garnet
 ```
+
+**Devin plugin** (includes the optional Garnet MCP server):
+
+Install from **Customize → Plugins → Add plugin → From repository** (`garnet-org/agents-skills`), or through the Devin plugin marketplace once listed.
 
 **Skill only** (no MCP). Use `-a codex` for Codex:
 

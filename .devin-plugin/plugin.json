@@ -1,0 +1,25 @@
+{
+  "name": "garnet-runtime-review",
+  "displayName": "Garnet Runtime Review",
+  "description": "Read-only GitHub Actions Runtime Review: read CI Execution Profiles, investigate changes, and propose setup or fixes",
+  "shortDescription": "Read-only CI Runtime Review",
+  "setup": {
+    "notice": "GitHub Actions Linux x86_64 runners only. The skill is read-only, installs no hooks, and does not record inside the agent session. Public repository Execution Profiles need no login; private repositories use the GitHub App comment unless MCP access is configured outside the session.",
+    "steps": [
+      "Install the Garnet GitHub App on the repositories where you want pull request Runtime Review checks and comments.",
+      "Ask Devin to inspect your repository with the Garnet Runtime Review skill and propose the CI workflow diff for you to apply."
+    ]
+  },
+  "homepage": "https://docs.garnet.ai/consume",
+  "repository": "https://github.com/garnet-org/agents-skills",
+  "logo": "./assets/plugin-icon.png",
+  "keywords": [
+    "Security",
+    "Development Tools"
+  ],
+  "mcpServers": {
+    "garnet": {
+      "url": "https://api.garnet.ai/api/v2/mcp"
+    }
+  }
+}
