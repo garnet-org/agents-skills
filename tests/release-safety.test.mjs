@@ -77,7 +77,7 @@ test("release candidates are built by default and published only when explicitly
 });
 
 test("relative links in distributed documentation resolve, including heading anchors", () => {
-  const slug = (h) => h.trim().toLowerCase().replace(/<[^>]+>/g, "").replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
+  const slug = (h) => h.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s/g, "-");
   const anchorsOf = (file) => new Set([...read(file).matchAll(/^#{1,6} (.+)$/gm)].map((m) => slug(m[1])));
   for (const file of PAYLOAD.filter((f) => f.endsWith(".md") && !f.startsWith("skills/"))) {
     for (const link of markdownLinks(read(file))) {
