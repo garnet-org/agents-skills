@@ -23,24 +23,31 @@ This repository is a live distribution channel for Garnet Runtime Review skills 
 
 ## GitHub Settings Checklist (Maintainer Runbook)
 
-Apply these repository settings in **Settings → Rules / Environments / General**:
+Apply these repository settings in **Settings → General / Collaborators / Rules / Environments / Code security**:
 
-1. **Branch ruleset (`main`)**:
+1. **Repository Rename (pre-`v0.2.1` decision)**:
+   - Confirm the final repository slug before publishing `v0.2.1` or opening external marketplace listings (wrappers pin the repository URL directly). If renamed, verify GitHub redirect behavior and update canonical links across docs and manifests in the same wave.
+2. **Repository Roles & Least Privilege (Org Admin Policy)**:
+   - Align collaborator and team roles with organization admin policy: maintainers hold `Write` or `Maintain` rather than `Admin`; `Admin` stays restricted to organization administrators.
+   - Review outside collaborators and deploy keys; keep unused keys removed.
+3. **Branch Ruleset (`main`)**:
    - Require pull requests before merging with at least 1 approving review and CODEOWNERS review.
    - Enable **Dismiss stale pull request approvals when new commits are pushed** and **Require approval of the most recent reviewable push** (`require_last_push_approval`).
    - Require status checks: `Static validation (spec, manifests, safeguards, secrets, packaging)`, `Claude Code + Codex packaging (isolated install, discovery, MCP)`, and CodeQL.
    - Require linear history; block force pushes and branch deletion.
-2. **`production` Environment**:
+4. **`production` Environment**:
    - Add required reviewers from maintainers.
    - Set `prevent_self_review: true` and `can_admins_bypass: false`.
    - Restrict deployments to `main` only.
-3. **Split Tag Rulesets**:
+5. **Split Tag Rulesets**:
    - Stable tags (`v*`, excluding `v*-rc.*`): block creation, update, and deletion except for a dedicated organization-owned release GitHub App.
    - Pre-release tags (`v*-rc.*`): block update and deletion.
-4. **Immutable Releases & Token Defaults**:
+6. **Immutable Releases, Actions & Security Defaults**:
    - After updating the `v0.2.0` release note, enable **Immutable Releases** in repository settings.
-   - Keep default `GITHUB_TOKEN` workflow permissions set to **Read repository contents and packages permissions**.
-5. **Pre-release branch (`next`)**:
+   - Keep default `GITHUB_TOKEN` workflow permissions set to **Read repository contents and packages permissions** and disable Actions creating/approving pull requests.
+   - Require approval for workflows from first-time / outside fork contributors.
+   - Keep **Secret Scanning**, **Push Protection**, **Dependabot alerts**, and **Dependabot security updates** enabled.
+7. **Pre-release Branch (`next`)**:
    - Create `next` for Beta/RC staging and move `release-candidate.yml` triggers there so `main` stays GA-only.
 
 ## Dogfooding Garnet on CI
