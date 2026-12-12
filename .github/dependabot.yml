@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # garnet-org/action updates are proposed from tags; .github/workflows/action-pins.yml then requires the
+  # proposed SHA to match https://garnet.ai/pins.txt before it can be trusted.
   - package-ecosystem: github-actions
     directory: /
     schedule:

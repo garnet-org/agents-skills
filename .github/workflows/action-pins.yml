@@ -1,0 +1,36 @@
+name: Action pins
+
+# Checks that every garnet-org/action pin in this repository's workflows matches Garnet's official manifest
+# (https://garnet.ai/pins.txt) and the tagged latest release on GitHub. Dependabot proposes Action updates
+# from tags and does not read pins.txt, so this check runs on every pull request that changes a workflow,
+# including Dependabot's, and weekly to report drift when Garnet publishes a new pin. Read-only.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/**"
+      - ".github/dependabot.yml"
+      - "scripts/check-action-pins.mjs"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    name: garnet-org/action matches pins.txt
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Compare with pins.txt and GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-action-pins.mjs
