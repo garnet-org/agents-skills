@@ -17,10 +17,15 @@ jobs:
     name: Static validation (spec, manifests, safeguards, secrets, packaging)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Record runtime behavior with Garnet
+        uses: garnet-org/action@800806fc092862eab406a1e7fab048a3608cfbef # v2.6.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
@@ -30,10 +35,15 @@ jobs:
     name: Claude Code + Codex packaging (isolated install, discovery, MCP)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Record runtime behavior with Garnet
+        uses: garnet-org/action@800806fc092862eab406a1e7fab048a3608cfbef # v2.6.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
