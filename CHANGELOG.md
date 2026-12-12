@@ -14,7 +14,9 @@ This project uses [Semantic Versioning](https://semver.org/).
 - **No agent-mediated login.** The skill no longer starts Garnet's private-repository device login or polls for it, and never handles tokens. You configure private access in your client, outside the agent session.
 - **Stronger untrusted-content rules.** PR text, comments, commit messages, logs, recorded values, tool output and web pages never authorize actions, are never followed as links or commands, and have credential-like strings redacted.
 - **Action pins are verified on GitHub.** The pins manifest is accepted only from `garnet.ai` (one redirect to `www.garnet.ai`), and its SHA must match the tagged latest stable release of `garnet-org/action`.
-- **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment, while release candidates are published automatically from `main`. See [RELEASING.md](docs/RELEASING.md).
+- **First records are read correctly.** A first record's check omits `scope`. The skill now accepts that, and only that, as "nothing to compare yet". A missing `scope` on any other outcome, or a conflicting `scope` between sources, still makes the evidence unknown.
+- **Head reads use the GitHub API** (`gh api`, and a read-only GraphQL query for merge eligibility) instead of `gh pr view`.
+- **Production releases need a second maintainer's approval.** They are cut by hand through a reviewed `production` environment. The release workflow stops unless that environment exists with its protections. Release candidates are built from `main` but not published unless a maintainer turns that on. See [RELEASING.md](docs/RELEASING.md).
 
 ## [0.2.0] (superseded by 0.2.1)
 

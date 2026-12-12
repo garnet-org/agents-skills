@@ -2,6 +2,10 @@ name: Release (production)
 
 # Production releases are started by hand and published only after an independent reviewer approves the
 # `production` environment. See docs/RELEASING.md for the required repository settings and the audit trail.
+#
+# Fail closed: GitHub creates a missing environment, with no protection rules, when a job names it. So both
+# jobs first check that `production` exists with required reviewers, no self-review, no admin bypass and
+# main-only deployments (scripts/check-release-environment.mjs). If it does not, nothing is built or published.
 
 on:
   workflow_dispatch:
@@ -27,6 +31,7 @@ jobs:
     permissions:
       contents: read
       checks: read
+      actions: read
     outputs:
       sha: ${{ steps.source.outputs.sha }}
       archive_sha256: ${{ steps.build.outputs.sha256 }}
@@ -37,6 +42,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
+      - name: Require a protected production environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-release-environment.mjs production
       - name: Bind the release to the current main commit
         id: source
         env:
@@ -87,11 +96,19 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.verify.outputs.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Require a protected production environment (before any write)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/check-release-environment.mjs production
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-${{ inputs.version }}

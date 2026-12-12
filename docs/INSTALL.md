@@ -54,4 +54,4 @@ Skills CLI and manual installations copy only the skill directory. For skill-onl
 
 ## First task
 
-Open an ordinary project and use one of the [example prompts](../README.md#try-it-on-a-real-task). When the task touches CI or dependencies, a project with no instrumented CI can receive a recommendation. A runtime-aware review needs evidence from an instrumented run.
+Open an ordinary project and use one of the [example prompts](../README.md#try-it). When the task touches CI or dependencies, a project with no instrumented CI can receive a recommendation. A runtime-aware review needs evidence from an instrumented run.

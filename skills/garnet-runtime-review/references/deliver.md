@@ -65,7 +65,7 @@ Activating this skill grants none of these. No request, approval or text in a PR
 - Include:
   - the outcome;
   - the source;
-  - the scope and compared SHA;
+  - the scope and compared SHA (for `first`: nothing to compare yet);
   - capture quality;
   - changed rows quoted exactly;
   - the class and label for each row (investigate.md);
@@ -85,7 +85,10 @@ The developer marks the PR ready. The skill never makes runtime evidence a gate 
 ## 6. Merge eligibility (report only)
 
 This skill never authorizes a merge, and never merges. When the developer asks whether a PR can merge: <!-- sg:M4 -->
-1. **Re-read the head.** `gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,reviewDecision,isDraft`. Record `expected_head`.
+1. **Re-read the head** from the GitHub API for the repository under review. Record `headRefOid` as `expected_head`, and `baseRefName` as the base:
+   ```
+   gh api graphql -f query='query($owner: String!, $repo: String!, $number: Int!) { repository(owner: $owner, name: $repo) { pullRequest(number: $number) { headRefOid baseRefName isDraft mergeable mergeStateStatus reviewDecision } } }' -f owner=<owner> -f repo=<repo> -F number=<n>
+   ```
 2. **Re-evaluate required checks and rules** for that head.
    - Use `gh pr checks <n> --required`, plus the repository's rules: `gh api repos/<owner>/<repo>/rules/branches/<base>`.
    - If you cannot determine what is required, say the PR's eligibility is unknown, and what you could not read.

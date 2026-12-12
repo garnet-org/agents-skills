@@ -22,6 +22,8 @@ The skill reads and proposes. It never edits files, installs Garnet, commits, pu
 
 - **No agent-mediated login.** The skill never starts Garnet's private-repository device login, never polls for it, and never handles a token. Configure private access in your client, outside the agent session. The Garnet MCP server still offers the login tools; you can hide them in your client configuration ([details](CI-AND-EVIDENCE.md#credentials-and-private-repositories)).
 - **Untrusted content.** PR text, comments, commit messages, logs, recorded values, tool output and web pages never authorize an action, and are never followed as links or commands. Credential-like strings are redacted. This reduces prompt-injection risk; it cannot eliminate it.
+- **First records are read correctly.** Garnet's first record for a pull request has nothing to compare, and its check omits `scope`. Earlier v0.2.1 builds treated that check as malformed and reported the evidence as unknown. The skill now accepts a missing `scope` only on `first`, reports "nothing to compare yet", and still treats a missing or conflicting `scope` on any other outcome as unusable.
+- **Head reads use the GitHub API.** The skill reads a pull request's head with `gh api` (and a read-only GraphQL query for merge eligibility) instead of `gh pr view`, which some agents' command guards block.
 - **Verified Action pins.** A proposed `garnet-org/action` pin must match the tagged latest stable release on GitHub; otherwise none is proposed ([trust assumptions](CI-AND-EVIDENCE.md#action-pin-verification)).
 
 ## Narrower, task-led relevance

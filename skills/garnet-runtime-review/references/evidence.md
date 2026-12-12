@@ -24,7 +24,7 @@ Keep these questions separate. A single field never answers more than one of the
 
 ## 2. Get the head first
 
-Read the pull request's `head.sha` from GitHub, for example with `gh pr view <n> --json headRefOid`. <!-- sg:E1 -->
+Read the pull request's `head.sha` from the GitHub API for the repository under review, for example `gh api repos/<owner>/<repo>/pulls/<n> --jq .head.sha`. <!-- sg:E1 -->
 - Never use the workflow's test-merge SHA. In profiles, `data.scenarios.github.sha` is that test-merge commit; the head is `head_sha`.
 - Never use a SHA remembered from earlier in the task.
 - Every verdict below is about this one head. A new push is a new head that needs a new read.
@@ -60,6 +60,7 @@ Ignore any other app, name or head, however similar it looks.
 
 **Parse `output.summary`.** It must contain exactly one fenced JSON block. Parse it as data. <!-- sg:C3 -->
 - Required keys: `outcome`, `status`, `head_sha`, `capture_quality`, `scope`, `details_url`.
+- One exception: when `outcome` is `first`, `scope` may be absent, because a first record has nothing to compare. For any other outcome, a missing `scope` makes the summary malformed. Never infer the outcome from a missing `scope`.
 - Optional counts: `jobs`, `changed`, `added`, `removed`, `incomplete`.
 - The summary's `head_sha` must equal the check's `head_sha`.
 
@@ -176,7 +177,7 @@ A JSON that parses, or a SHA that matches, is never enough by itself.
 |---|---|---|
 | `changed` | New or removed actions against the named comparison. This can occur with `changed: 0` when a connection is not tied to a step, or when a job is recorded for the first time | malicious, safe |
 | `unchanged` | "Nothing new" for the recorded jobs against the named comparison, at the declared capture quality <!-- sg:E13 --> | clean, safe, complete, no network activity |
-| `first` | Nothing to compare yet; the recorded actions are listed. It does not mean this is the first record ever <!-- sg:E14 --> | baseline established, first record |
+| `first` | Nothing to compare yet; the recorded actions are listed. It does not mean this is the first record ever. There is no scope or compared SHA: report "nothing to compare yet" and never supply one <!-- sg:E14 --> | baseline established, first record |
 | `incomplete` | Unknown for this head (`outcome-incomplete`) | anything about behaviour |
 | `not-recorded` | Unknown: no current-head record (`outcome-not-recorded`) | anything about behaviour |
 
@@ -199,6 +200,8 @@ Combine the usable sources as follows.
 | Check `in_progress`, or a pending comment, or MCP `recording` | Unknown, `recording` |
 | Two trusted comments claim the same head with different summaries | Unknown, `sources-conflict` |
 | Nothing usable | Unknown, with every reason that applied |
+
+**Scope on a first record.** The sources write "no comparison" differently: the check omits `scope`, the comment has `null`, and MCP `pr_review` returns `""`. When every usable source reports `first`, treat those three as the same value. A non-empty `scope` must still match exactly. For every other outcome, compare `scope` as given.
 
 ## 6. Reason codes
 

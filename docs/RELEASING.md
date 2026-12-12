@@ -1,10 +1,10 @@
 # Releasing
 
-Production releases need a second person's approval. Release candidates do not.
+Production releases need a second person's approval. Release candidates are built automatically, but published only when an administrator turns that on.
 
 | | Release candidate | Production release |
 |---|---|---|
-| Trigger | Automatic: every `main` commit whose **Validate** run passes | Manual: **Actions → Release (production) → Run workflow** on `main`, with the version |
+| Trigger | Automatic: every `main` commit whose **Validate** run passes. Builds the archive as a workflow artifact; publishes a pre-release only if the repository variable `PUBLISH_RELEASE_CANDIDATES` is `true` | Manual: **Actions → Release (production) → Run workflow** on `main`, with the version |
 | Workflow | [`release-candidate.yml`](https://github.com/garnet-org/agents-skills/blob/main/.github/workflows/release-candidate.yml) | [`release.yml`](https://github.com/garnet-org/agents-skills/blob/main/.github/workflows/release.yml) |
 | Approval | None | The `production` environment requires a reviewer who is **not** the person who started the run |
 | Tag | `v<version>-rc.<run>` (pre-release, never "latest") | `v<version>` |
@@ -12,12 +12,14 @@ Production releases need a second person's approval. Release candidates do not.
 ## What the production workflow guarantees
 
 1. **Verify** (no write access):
+   - the `production` environment exists with the protections below (otherwise the run stops);
    - the run is on `main`, and `main` has not moved;
    - the version matches every manifest, and the tag does not exist yet;
    - both required **Validate** checks passed on that exact commit;
    - `npm test` passes;
    - two builds produce byte-identical archives, and `SHA256SUMS` verifies.
 2. **Publish:** waits for the `production` environment approval. It then:
+   - checks the environment's protections again, before any step uses its write token;
    - re-checks the archive digest against the verified build;
    - records a build provenance attestation;
    - creates the tag and release at the verified commit;
@@ -25,13 +27,52 @@ Production releases need a second person's approval. Release candidates do not.
 
 Every step is in the workflow run log. The environment approval (who approved, and when) appears in the run's deployment history. Attestations can be checked with `gh attestation verify garnet-runtime-review-<version>.tar --repo garnet-org/agents-skills`.
 
+## Fail-closed checks, and their limits
+
+GitHub creates a missing environment as soon as a job that names it runs, and the new environment has **no protection rules**. Without a check, a release dispatched before `production` was configured would publish with nobody's approval.
+
+`scripts/check-release-environment.mjs` reads the environment through the GitHub API, with the job's read-only `actions: read` permission. It stops the run unless all of these hold:
+- `production` exists;
+- it has required reviewers who are named;
+- self-review is prevented;
+- administrators cannot bypass it;
+- deployments are limited to a custom branch policy that is exactly the branch `main`.
+
+**Where it runs.**
+- In **Verify**: if it fails, nothing is built and the publish job never starts.
+- As the **first step of Publish**: if `production` was created on the fly, the job starts without approval, and the check stops it before the archive download, attestation or release steps.
+
+**Limits.**
+- The publish job's `GITHUB_TOKEN` (with `contents: write`) is still issued to that job. The check stops the job before any step uses it, but it cannot withhold the token.
+- An administrator can change the settings after the check. The organization audit log records such changes.
+- The check has been tested against sample API responses, not yet in a real workflow run. If GitHub refuses the read, the run stops, which is the safe failure.
+
+**Stronger option (needs the release GitHub App; see "Tag bypass actor"):**
+- Store the App's private key as a secret of the `production` environment only.
+- Have the publish job mint its token with `actions/create-github-app-token` and drop `contents: write` from `GITHUB_TOKEN`.
+- Make the App the only bypass actor on production tags.
+
+An environment GitHub creates on the fly has no secrets, so no publishing credential would exist outside the approved environment. Until the App exists, the current `release tags` ruleset also stops `GITHUB_TOKEN` from creating any `v*` tag, so production publishing from the workflow cannot happen yet.
+
+## Release-candidate channel (decision pending)
+
+`release-candidate.yml` builds every green `main` commit but publishes nothing unless an administrator sets the repository variable `PUBLISH_RELEASE_CANDIDATES` to `true`. This is an interim default. The maintainers have not yet chosen where release candidates come from:
+
+| Option | What it means | Consequence |
+|---|---|---|
+| Build only (current default) | Archive and checksums kept as a 7-day workflow artifact; no tag, no pre-release | No public release candidates. Nothing fails at tag creation. |
+| Release candidates from `main` | Set the variable, and add the release-candidate tag ruleset (below) | Each `main` commit gets a public pre-release. It was installable from `main` already, so this exposes nothing new. |
+| Release candidates from a separate branch (for example `next`) | Change the workflow's `branches:` filter and run Validate on that branch | Beta builds stay off `main`, so direct installs never get them. Needs its own branch ruleset. |
+
+None of these changes what installs from `main`. Claude Code, Codex and the Skills CLI read the default branch, so **a merge to `main` is the release for most users**, whatever the release-candidate setting.
+
 ## What a merge to `main` already does
 
 Claude Code and Codex marketplaces and the Skills CLI install from the default branch, not from GitHub Releases. **Merging to `main` makes that version installable for everyone.** The production workflow gates only the GitHub Release (tag, archive, checksums and attestation). Approve the pull request that bumps the version as if it were the release, because for most users it is.
 
 ## Required repository settings
 
-A repository administrator applies these once, after the pull request that adds the workflows is approved and merged. Until then the existing `release tags` ruleset lets only administrators create `v*` tags, so the release-candidate workflow fails at tag creation and publishes nothing. The workflow may leave a draft release, visible only to collaborators; delete that draft.
+A repository administrator applies these once, after the pull request that adds the workflows is approved and merged. Until then, the production workflow stops at its environment check. Release candidates are only built, because publishing them is off by default. The existing `release tags` ruleset also lets only administrators create `v*` tags.
 
 1. **Environment `production`** (Settings → Environments):
    - Required reviewers: the maintainers in `CODEOWNERS`.
@@ -72,6 +113,8 @@ Rulesets cannot limit a bypass to one workflow or one environment. Choose one of
 | Control | Enforced by | Holds? |
 |---|---|---|
 | Independent production approval | `production` environment, required reviewers | Yes, for the release workflow |
+| No publication through an unconfigured environment | `check-release-environment.mjs` in Verify and Publish | Yes, at the time of each check. Tested against sample API responses only |
+| No release candidate published by default | `PUBLISH_RELEASE_CANDIDATES` must be `true` | Yes, until an administrator sets the variable |
 | No self-approval | `prevent_self_review` | Yes, for the person who triggered the run. If someone else re-runs the job, they become the triggering actor. |
 | No routine admin bypass | `can_admins_bypass: false`, plus no bypass on `main` | Yes, until an administrator changes the setting |
 | Exact commit and artifact binding | Workflow: `main` unchanged, `--target <sha>`, digest re-check, attestation, post-publish verification | Yes, inside the workflow |

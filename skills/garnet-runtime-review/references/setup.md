@@ -157,7 +157,7 @@ When the developer asks about the first instrumented pull request, read the evid
 - which source was used;
 - the outcome;
 - capture quality;
-- comparison scope;
+- comparison scope (for `first`: nothing to compare yet);
 - the comment URL;
 - the exact **Full record in Garnet** link, if the trusted comment provides one.
 

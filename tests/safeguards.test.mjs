@@ -150,3 +150,27 @@ test("process-root classification: no workflow step is not evidence of runner or
   assert.match(inv, /even when no step is attached/);
   assert.match(inv, /If the root cannot be established, classify the row as evidence-limited/);
 });
+
+test("head reads use scoped, read-only GitHub API calls, never `gh pr view`", () => {
+  assert.doesNotMatch(all, /gh pr view\b/, "a client shell guard can block gh pr view; use gh api");
+  const ev = files["skills/garnet-runtime-review/references/evidence.md"];
+  const del = files["skills/garnet-runtime-review/references/deliver.md"];
+  assert.match(ev, /`gh api repos\/<owner>\/<repo>\/pulls\/<n> --jq \.head\.sha`\. <!-- sg:E1 -->/);
+  const query = /gh api graphql -f query='([^']+)'/.exec(del)?.[1];
+  assert.ok(query, "deliver.md re-reads the head with a GraphQL query");
+  assert.match(query, /^query\(/, "a read-only query, never a mutation");
+  assert.doesNotMatch(query, /mutation|body|title|comments/i, "no untrusted PR text is fetched");
+  for (const f of ["headRefOid", "baseRefName", "isDraft", "mergeable", "mergeStateStatus", "reviewDecision"]) assert.ok(query.includes(f), f);
+  assert.match(del, /Record `headRefOid` as `expected_head`/);
+});
+
+test("first records: scope may be absent only on `first`, and no comparison is ever supplied", () => {
+  const ev = files["skills/garnet-runtime-review/references/evidence.md"];
+  assert.match(ev, /when `outcome` is `first`, `scope` may be absent[^\n]*For any other outcome, a missing `scope` makes the summary malformed\. Never infer the outcome from a missing `scope`\./);
+  assert.match(ev, /the check omits `scope`, the comment has `null`, and MCP `pr_review` returns `""`\. When every usable source reports `first`, treat those three as the same value\. A non-empty `scope` must still match exactly\./);
+  assert.match(ev, /There is no scope or compared SHA: report "nothing to compare yet" and never supply one <!-- sg:E14 -->/);
+  assert.match(files["skills/garnet-runtime-review/references/deliver.md"], /compared with <scope, compared sha7 or "nothing to compare yet">/);
+  assert.match(files["skills/garnet-runtime-review/references/deliver.md"], /the scope and compared SHA \(for `first`: nothing to compare yet\)/);
+  assert.match(files["skills/garnet-runtime-review/references/setup.md"], /comparison scope \(for `first`: nothing to compare yet\)/);
+  assert.match(files["skills/garnet-runtime-review/references/investigate.md"], /A `first` record has none of these/);
+});
